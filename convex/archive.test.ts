@@ -232,6 +232,21 @@ describe("comparing with an archived copy through Firecrawl", () => {
     });
   });
 
+  it("refuses a capture that is newer than the latest saved copy", async () => {
+    vi.stubEnv("FIRECRAWL_API_KEY", "fc-test-key");
+    const future = { archived_snapshots: { closest: { status: "200", available: true, timestamp: "20261225000000" } } };
+    const fetchMock = routes({ archive: () => json(future), scrape: () => firecrawlOk("# Page") });
+    vi.stubGlobal("fetch", fetchMock);
+    const t = setup();
+    const watchId = await watchWithCopy(t);
+    await t.mutation(api.archive.compare, { ownerKey: ALICE, watchId, lookbackDays: 30 });
+    await settle(t);
+    expect((await watchView(t, watchId)).archiveCompare).toMatchObject({ status: "error", message: expect.stringContaining("newer than the latest copy") });
+    // The archived page was never read, so no Firecrawl credit was spent on it.
+    expect(fetchMock.mock.calls.filter(([input]) => String(input).includes("firecrawl"))).toHaveLength(1);
+    expect(await changesFor(t, watchId)).toHaveLength(0);
+  });
+
   it("reports a Firecrawl failure on the archived copy", async () => {
     vi.stubEnv("FIRECRAWL_API_KEY", "fc-test-key");
     vi.stubGlobal(

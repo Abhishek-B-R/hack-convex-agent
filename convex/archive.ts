@@ -64,7 +64,7 @@ export const loadCompare = internalQuery({
   args: { watchId: v.id("watches"), runId: v.string(), snapshotId: v.id("snapshots") },
   returns: v.union(
     v.null(),
-    v.object({ url: v.string(), snapshot: v.union(v.null(), v.object({ text: v.string() })) }),
+    v.object({ url: v.string(), snapshot: v.union(v.null(), v.object({ text: v.string(), fetchedAt: v.number() })) }),
   ),
   handler: async (ctx, { watchId, runId, snapshotId }) => {
     const watch = await ctx.db.get("watches", watchId);
@@ -72,7 +72,7 @@ export const loadCompare = internalQuery({
       return null;
     }
     const snapshot = await ctx.db.get("snapshots", snapshotId);
-    return { url: watch.url, snapshot: snapshot === null ? null : { text: snapshot.text } };
+    return { url: watch.url, snapshot: snapshot === null ? null : { text: snapshot.text, fetchedAt: snapshot.fetchedAt } };
   },
 });
 
@@ -94,7 +94,7 @@ export const runCompare = internalAction({
 
     let archived: { markdown: string; capturedAt: number; source: "firecrawl" | "fixture" };
     try {
-      archived = await readArchivedCopy(run.url, targetMs);
+      archived = await readArchivedCopy(run.url, targetMs, run.snapshot.fetchedAt);
     } catch (error) {
       if (error instanceof NoArchivedCopy) {
         await fail(error.message);
@@ -131,6 +131,7 @@ class NoArchivedCopy extends Error {}
 async function readArchivedCopy(
   url: string,
   target: number,
+  latestCopyAt: number,
 ): Promise<{ markdown: string; capturedAt: number; source: "firecrawl" | "fixture" }> {
   if (scrapeMode(env.FIRECRAWL_API_KEY) === "fixture") {
     // Demo mode never calls the archive: a labelled synthetic older copy stands in.
@@ -146,6 +147,13 @@ async function readArchivedCopy(
   const copy = await findArchivedCopy(url, target);
   if (copy === null) {
     throw new NoArchivedCopy("The Internet Archive has no saved copy of this page to compare with.");
+  }
+  if (copy.capturedAt >= latestCopyAt) {
+    // The archive returns the capture closest to the date asked for, which can
+    // be newer than our copy. Diffing it would show the changes backwards.
+    throw new NoArchivedCopy(
+      "The Internet Archive's nearest copy is newer than the latest copy saved here, so there is nothing older to compare with. Try an earlier date.",
+    );
   }
   const page = await scrapePage(archivedCopyUrl(copy.timestamp, url), 0, {
     apiKey: env.FIRECRAWL_API_KEY,
