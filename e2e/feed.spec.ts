@@ -24,4 +24,11 @@ test("offers a private feed that lists detected changes", async ({ page, context
   expect(response.headers()["content-type"]).toBe("application/atom+xml; charset=utf-8");
   const xml = await response.text();
   expect(xml).toContain("[Synthetic] Feed demo: $20 → $25 (up 25%)");
+  expect(xml.match(/<entry>/g)).toHaveLength(1);
+
+  // A comparison with an archived copy is history, not news: it stays out of the feed.
+  await panel.getByRole("button", { name: "Compare" }).click();
+  await expect(panel.locator("article.change")).toHaveCount(2);
+  const after = await (await page.request.get(await field.inputValue())).text();
+  expect(after.match(/<entry>/g)).toHaveLength(1);
 });

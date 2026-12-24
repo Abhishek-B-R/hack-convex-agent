@@ -106,5 +106,8 @@ export default defineSchema({
     approximate: v.boolean(),
     truncated: v.boolean(),
     source: sourceValidator,
-  }).index("by_watch", ["watchId"]),
+  })
+    .index("by_watch", ["watchId"])
+    // archivedAt is absent on detected changes, so eq(undefined) lists only those (the feed).
+    .index("by_watch_and_archived", ["watchId", "archivedAt"]),
 });
