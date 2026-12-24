@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diffLines } from "./diff";
-import { extractFigures, findNumberChanges } from "./numbers";
+import { extractFigures, figureMove, findNumberChanges } from "./numbers";
 
 const changes = (before: string[], after: string[]) => findNumberChanges(diffLines(before, after).ops);
 
@@ -16,6 +16,14 @@ describe("extractFigures", () => {
 
   it("reads hyphenated units and other currencies", () => {
     expect(extractFigures("A 14-day trial for €20 or ₹1,500")).toEqual(["14-day", "€20", "₹1,500"]);
+  });
+
+  it("reads currency codes before and after the amount", () => {
+    expect(extractFigures("Pro is USD 20 a month or 200 EUR a year, CHF19.50 in Zurich")).toEqual([
+      "USD 20",
+      "200 EUR",
+      "CHF19.50",
+    ]);
   });
 
   it("ignores digits inside words", () => {
@@ -57,5 +65,37 @@ describe("findNumberChanges", () => {
     const tail = "x".repeat(300);
     const [first] = changes([`$1 ${tail}`], [`$2 ${tail}`]);
     expect(first?.line.length).toBe(161);
+  });
+});
+
+describe("figureMove", () => {
+  it("gives the direction and size of a change between like figures", () => {
+    expect(figureMove("$20", "$25")).toBe("up 25%");
+    expect(figureMove("$49", "$39")).toBe("down 20%");
+    expect(figureMove("$1,299.00", "$1,499.00")).toBe("up 15%");
+    expect(figureMove("30 days", "14 days")).toBe("down 53%");
+    expect(figureMove("14-day", "7-day")).toBe("down 50%");
+    expect(figureMove("USD 20", "USD 21")).toBe("up 5%");
+    expect(figureMove("1000", "1001")).toBe("up 0.1%");
+    expect(figureMove("1 day", "30 days")).toBe("up 2900%");
+    expect(figureMove("10 GB", "5 GB")).toBe("down 50%");
+  });
+
+  it("uses points for percentages", () => {
+    expect(figureMove("20%", "15%")).toBe("down 5 points");
+    expect(figureMove("15%", "16%")).toBe("up 1 point");
+    expect(figureMove("2.5%", "3%")).toBe("up 0.5 points");
+  });
+
+  it("handles a figure that starts at zero", () => {
+    expect(figureMove("$0", "$5")).toBe("up");
+  });
+
+  it("refuses figures of different kinds or no change", () => {
+    expect(figureMove("$20", "€25")).toBeNull();
+    expect(figureMove("5 seats", "5 users")).toBeNull();
+    expect(figureMove("$1k", "$1,500")).toBeNull();
+    expect(figureMove("$20", "$20")).toBeNull();
+    expect(figureMove("twenty", "$20")).toBeNull();
   });
 });

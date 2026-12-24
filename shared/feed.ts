@@ -7,6 +7,7 @@
  * only reads the feed: it cannot be turned back into the key or its hash, and
  * every change to pages still needs the key itself.
  */
+import { figureMove } from "./numbers";
 import { sha256Hex } from "./ownerKey";
 import { toWellFormed } from "./text";
 
@@ -82,7 +83,10 @@ export function xmlText(value: string): string {
 
 export function entryTitle(entry: FeedEntry): string {
   const prefix = entry.synthetic ? "[Synthetic] " : "";
-  const figures = entry.numberChanges.slice(0, 3).map((figure) => `${figure.before} → ${figure.after}`);
+  const figures = entry.numberChanges.slice(0, 3).map((figure) => {
+    const move = figureMove(figure.before, figure.after);
+    return `${figure.before} → ${figure.after}${move === null ? "" : ` (${move})`}`;
+  });
   const summary =
     figures.length > 0
       ? figures.join(", ") + (entry.numberChanges.length > 3 ? ` and ${entry.numberChanges.length - 3} more` : "")
@@ -100,7 +104,8 @@ export function entryBody(entry: FeedEntry): string {
   if (entry.numberChanges.length > 0) {
     parts.push("Figures that changed:");
     for (const figure of entry.numberChanges) {
-      parts.push(`  ${figure.before} → ${figure.after}   (${figure.line})`);
+      const move = figureMove(figure.before, figure.after);
+      parts.push(`  ${figure.before} → ${figure.after}${move === null ? "" : `, ${move}`}   (${figure.line})`);
     }
     parts.push("");
   }

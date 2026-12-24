@@ -1,4 +1,5 @@
 import type { ChangeView } from "../types";
+import { figureMove } from "../../shared/numbers";
 import { formatDate, formatDateTime, timeAgo } from "../lib/time";
 
 type Props = { change: ChangeView; now: number };
@@ -32,17 +33,23 @@ export function ChangeCard({ change, now }: Props) {
         <div className="figures">
           <h5>Figures that changed</h5>
           <ul>
-            {change.numberChanges.map((figure, index) => (
-              <li key={index}>
-                <span className="figure">
-                  <del>{figure.before}</del>
-                  <span aria-hidden="true"> → </span>
-                  <span className="sr-only"> changed to </span>
-                  <ins>{figure.after}</ins>
-                </span>
-                <span className="figure-line">{figure.line}</span>
-              </li>
-            ))}
+            {change.numberChanges.map((figure, index) => {
+              const move = figureMove(figure.before, figure.after);
+              return (
+                <li key={index}>
+                  <span className="figure">
+                    <del>{figure.before}</del>
+                    <span aria-hidden="true"> → </span>
+                    <span className="sr-only"> changed to </span>
+                    <ins>{figure.after}</ins>
+                  </span>
+                  {move !== null ? (
+                    <span className="figure-move">{move}</span>
+                  ) : null}
+                  <span className="figure-line">{figure.line}</span>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}

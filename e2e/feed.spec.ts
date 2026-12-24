@@ -23,5 +23,5 @@ test("offers a private feed that lists detected changes", async ({ page, context
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toBe("application/atom+xml; charset=utf-8");
   const xml = await response.text();
-  expect(xml).toContain("[Synthetic] Feed demo: $20 → $25");
+  expect(xml).toContain("[Synthetic] Feed demo: $20 → $25 (up 25%)");
 });

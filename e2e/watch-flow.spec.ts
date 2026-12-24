@@ -26,6 +26,7 @@ test.describe("watching a page", () => {
     await expect(change.getByText("Figures that changed")).toBeVisible();
     await expect(change.locator(".figure").first()).toContainText("$20");
     await expect(change.locator(".figure").first()).toContainText("$25");
+    await expect(change.locator(".figure-move").first()).toHaveText("up 25%");
     await expect(change.locator(".diff-add").filter({ hasText: "$25 per month" })).toBeVisible();
     await expect(change.locator(".diff-remove").filter({ hasText: "$20 per month" })).toBeVisible();
     await expect(change.getByText("Synthetic")).toBeVisible();

@@ -54,10 +54,10 @@ describe("convexSiteUrl", () => {
 
 describe("feed entries", () => {
   it("leads the title with the figures that moved", () => {
-    expect(entryTitle(entry)).toBe("Acme pricing: $20 → $25");
+    expect(entryTitle(entry)).toBe("Acme pricing: $20 → $25 (up 25%)");
     expect(entryTitle({ ...entry, numberChanges: [] })).toBe("Acme pricing: 1 added, 1 removed");
     const many = Array.from({ length: 5 }, (_, i) => ({ before: `${i}`, after: `${i + 1}`, line: "x" }));
-    expect(entryTitle({ ...entry, numberChanges: many })).toBe("Acme pricing: 0 → 1, 1 → 2, 2 → 3 and 2 more");
+    expect(entryTitle({ ...entry, numberChanges: many })).toBe("Acme pricing: 0 → 1 (up), 1 → 2 (up 100%), 2 → 3 (up 50%) and 2 more");
     expect(entryTitle({ ...entry, synthetic: true })).toMatch(/^\[Synthetic\] /);
   });
 
@@ -65,6 +65,7 @@ describe("feed entries", () => {
     const body = entryBody(entry);
     expect(body).toContain("- Pro: $20 per month\n+ Pro: $25 per month\n  Team");
     expect(body).toContain("… 3 unchanged lines");
+    expect(body).toContain("$20 → $25, up 25%   (Pro: $25 per month)");
     const long = entryBody({ ...entry, lines: Array.from({ length: 100 }, (_, i) => ({ kind: "add" as const, text: `line ${i}` })) });
     expect(long).toContain("line 59");
     expect(long).not.toContain("line 60");

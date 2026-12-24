@@ -45,7 +45,7 @@ describe("GET /feed", () => {
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     const xml = await response.text();
     expect(xml.match(/<entry>/g)).toHaveLength(1);
-    expect(xml).toContain("[Synthetic] Acme &lt;pricing&gt;: $20 → $25, $49 → $59");
+    expect(xml).toContain("[Synthetic] Acme &lt;pricing&gt;: $20 → $25 (up 25%), $49 → $59 (up 20%)");
     expect(xml).toContain('<link rel="alternate" href="https://acme.com/pricing"/>');
     expect(xml).not.toContain("archived");
   });
