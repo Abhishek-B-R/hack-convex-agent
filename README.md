@@ -66,6 +66,8 @@ npm run deploy:convex   # convex deploy: pushes functions, then builds dist/ wit
 npm run deploy:worker   # wrangler deploy: uploads dist/ as a Workers static site (wrangler.jsonc)
 ```
 
+`deploy:worker` refuses to upload a `dist/` that was built without a `*.convex.cloud` address, because that build can only show a "not configured" page. Run `deploy:convex` first; it rebuilds `dist/` with the production address.
+
 Then set the backend variables on the production deployment:
 
 ```bash
