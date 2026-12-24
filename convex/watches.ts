@@ -36,6 +36,7 @@ export const watchView = v.object({
   checkCount: v.number(),
   changeCount: v.number(),
   latestSource: v.optional(sourceValidator),
+  latestSnapshotId: v.optional(v.id("snapshots")),
 });
 export type WatchView = Infer<typeof watchView>;
 
@@ -59,6 +60,7 @@ function toView(watch: Doc<"watches">): WatchView {
     checkCount: watch.checkCount,
     changeCount: watch.changeCount,
     latestSource: watch.latestSource,
+    latestSnapshotId: watch.latestSnapshotId,
   };
 }
 
@@ -79,46 +81,53 @@ export const list = query({
   },
 });
 
+/**
+ * One watch. Deliberately does not read the saved page text: this query re-runs
+ * on every status change, and the text can be 200,000 characters. The text is
+ * fetched separately by latestCopy, only when the user opens it.
+ */
 export const get = query({
   args: { ownerKey: v.string(), watchId: v.string() },
-  returns: v.union(
-    v.null(),
-    v.object({
-      watch: watchView,
-      latest: v.union(
-        v.null(),
-        v.object({
-          title: v.string(),
-          fetchedAt: v.number(),
-          source: sourceValidator,
-          preview: v.string(),
-          previewTruncated: v.boolean(),
-        }),
-      ),
-    }),
-  ),
+  returns: v.union(v.null(), v.object({ watch: watchView })),
   handler: async (ctx, { ownerKey, watchId }) => {
     const ownerHash = await ownerOrNull(ownerKey);
     if (ownerHash === null) {
       return null;
     }
     const watch = await findOwnedWatch(ctx, ownerHash, watchId);
-    if (watch === null) {
+    return watch === null ? null : { watch: toView(watch) };
+  },
+});
+
+/** The start of a saved copy. Reads only the snapshot, so it never re-runs while the copy is unchanged. */
+export const latestCopy = query({
+  args: { ownerKey: v.string(), snapshotId: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      title: v.string(),
+      fetchedAt: v.number(),
+      source: sourceValidator,
+      preview: v.string(),
+      previewTruncated: v.boolean(),
+    }),
+  ),
+  handler: async (ctx, { ownerKey, snapshotId }) => {
+    const ownerHash = await ownerOrNull(ownerKey);
+    const id = ctx.db.normalizeId("snapshots", snapshotId);
+    if (ownerHash === null || id === null) {
       return null;
     }
-    const snapshot = watch.latestSnapshotId === undefined ? null : await ctx.db.get("snapshots", watch.latestSnapshotId);
+    const snapshot = await ctx.db.get("snapshots", id);
+    if (snapshot === null || snapshot.ownerHash !== ownerHash) {
+      return null;
+    }
     return {
-      watch: toView(watch),
-      latest:
-        snapshot === null
-          ? null
-          : {
-              title: snapshot.title,
-              fetchedAt: snapshot.fetchedAt,
-              source: snapshot.source,
-              preview: safeSlice(snapshot.text, PREVIEW_CHARS),
-              previewTruncated: snapshot.truncated || snapshot.text.length > PREVIEW_CHARS,
-            },
+      title: snapshot.title,
+      fetchedAt: snapshot.fetchedAt,
+      source: snapshot.source,
+      preview: safeSlice(snapshot.text, PREVIEW_CHARS),
+      previewTruncated: snapshot.truncated || snapshot.text.length > PREVIEW_CHARS,
     };
   },
 });

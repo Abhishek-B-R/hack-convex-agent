@@ -62,6 +62,8 @@ export default defineSchema({
 
   snapshots: defineTable({
     watchId: v.id("watches"),
+    /** Copied from the watch so the saved text can be read without touching the watch row. */
+    ownerHash: v.string(),
     contentHash: v.string(),
     /** Normalised page text, at most MAX_SNAPSHOT_CHARS characters. */
     text: v.string(),

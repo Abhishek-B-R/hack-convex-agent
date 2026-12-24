@@ -301,7 +301,12 @@ export const recordResult = internalMutation({
       return null;
     }
 
-    const snapshotId = await ctx.db.insert("snapshots", { watchId: watch._id, fetchedAt: now, ...args.snapshot });
+    const snapshotId = await ctx.db.insert("snapshots", {
+      watchId: watch._id,
+      ownerHash: watch.ownerHash,
+      fetchedAt: now,
+      ...args.snapshot,
+    });
     let storedSnapshots = watch.storedSnapshots + 1;
     if (storedSnapshots > MAX_SNAPSHOTS_PER_WATCH) {
       storedSnapshots -= await deleteOldest(ctx, "snapshots", watch._id, storedSnapshots - MAX_SNAPSHOTS_PER_WATCH);

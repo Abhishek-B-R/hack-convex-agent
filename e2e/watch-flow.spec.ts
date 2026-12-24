@@ -35,8 +35,8 @@ test.describe("watching a page", () => {
     await expect(page.getByRole("button", { name: /Acme pricing/ })).toContainText("No change");
     await expect(panel.locator("article.change")).toHaveCount(1);
 
-    await panel.locator(".snapshot summary").click();
-    await expect(panel.locator(".snapshot summary")).toContainText("Acme pricing (synthetic fixture), saved");
+    await panel.getByText("Show the saved page text").click();
+    await expect(panel.locator(".snapshot-meta")).toContainText("Acme pricing (synthetic fixture), saved");
     await expect(panel.getByLabel("Saved page text")).toContainText("Synthetic fixture page");
   });
 

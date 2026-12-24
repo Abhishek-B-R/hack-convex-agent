@@ -49,7 +49,7 @@ export function WatchDetail({ ownerKey, watchId, now, onClose, onDeleted, announ
     );
   }
 
-  const { watch, latest } = data;
+  const { watch } = data;
   return (
     <section className="panel detail" aria-labelledby="detail-heading">
       <button type="button" className="link-button back" onClick={onClose}>
@@ -95,20 +95,38 @@ export function WatchDetail({ ownerKey, watchId, now, onClose, onDeleted, announ
       <ChangeHistory ownerKey={ownerKey} watch={watch} now={now} />
 
       <h3 className="section-heading">Latest copy</h3>
-      {latest === null ? (
+      {watch.latestSnapshotId === undefined ? (
         <p className="muted">No copy saved yet.</p>
       ) : (
-        <details className="snapshot">
-          <summary>
-            {latest.title === "" ? "Page text" : latest.title}, saved {formatDateTime(latest.fetchedAt)}
-          </summary>
-          <pre tabIndex={0} aria-label="Saved page text">
-            {latest.preview}
-          </pre>
-          {latest.previewTruncated ? <p className="note">Only the start of the page is shown.</p> : null}
-        </details>
+        <LatestCopy key={watch.latestSnapshotId} ownerKey={ownerKey} snapshotId={watch.latestSnapshotId} />
       )}
     </section>
+  );
+}
+
+/** Loads the saved text only while the panel is open. */
+function LatestCopy({ ownerKey, snapshotId }: { ownerKey: string; snapshotId: string }) {
+  const [open, setOpen] = useState(false);
+  const copy = useQuery(api.watches.latestCopy, open ? { ownerKey, snapshotId } : "skip");
+  return (
+    <details className="snapshot" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Show the saved page text</summary>
+      {!open ? null : copy === undefined ? (
+        <p className="loading">Loading the saved copy…</p>
+      ) : copy === null ? (
+        <p className="muted">This copy has been replaced by a newer one.</p>
+      ) : (
+        <>
+          <p className="snapshot-meta">
+            {copy.title === "" ? "Untitled page" : copy.title}, saved {formatDateTime(copy.fetchedAt)}
+          </p>
+          <pre tabIndex={0} aria-label="Saved page text">
+            {copy.preview}
+          </pre>
+          {copy.previewTruncated ? <p className="note">Only the start of the page is shown.</p> : null}
+        </>
+      )}
+    </details>
   );
 }
 

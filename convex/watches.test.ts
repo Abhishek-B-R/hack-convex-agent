@@ -33,6 +33,14 @@ async function getWatch(t: T, watchId: Id<"watches">, ownerKey = ALICE) {
   return result;
 }
 
+async function latestFor(t: T, watchId: Id<"watches">, ownerKey = ALICE) {
+  const { watch } = await getWatch(t, watchId, ownerKey);
+  if (watch.latestSnapshotId === undefined) {
+    return null;
+  }
+  return await t.query(api.watches.latestCopy, { ownerKey, snapshotId: watch.latestSnapshotId });
+}
+
 async function changesFor(t: T, watchId: string, ownerKey = ALICE) {
   return await t.query(api.changes.listForWatch, {
     ownerKey,
@@ -63,7 +71,8 @@ describe("creating watches", () => {
     const watchId = await createWatch(t);
     await settle(t);
 
-    const { watch, latest } = await getWatch(t, watchId);
+    const { watch } = await getWatch(t, watchId);
+    const latest = await latestFor(t, watchId);
     expect(watch).toMatchObject({
       url: "https://acme.com/pricing",
       host: "acme.com",
@@ -145,6 +154,9 @@ describe("ownership", () => {
 
     expect(await t.query(api.watches.list, { ownerKey: BOB })).toEqual([]);
     expect(await t.query(api.watches.get, { ownerKey: BOB, watchId })).toBeNull();
+    const snapshotId = (await getWatch(t, watchId)).watch.latestSnapshotId!;
+    expect(await t.query(api.watches.latestCopy, { ownerKey: BOB, snapshotId })).toBeNull();
+    expect(await t.query(api.watches.latestCopy, { ownerKey: ALICE, snapshotId: "nope" })).toBeNull();
     expect((await changesFor(t, watchId, BOB)).page).toEqual([]);
     await expectUserError(t.mutation(api.watches.checkNow, { ownerKey: BOB, watchId }), "not_found");
     await expectUserError(t.mutation(api.watches.update, { ownerKey: BOB, watchId, paused: true }), "not_found");
@@ -282,7 +294,8 @@ describe("Firecrawl mode", () => {
       formats: ["markdown"],
       maxAge: 0,
     });
-    const { watch, latest } = await getWatch(t, watchId);
+    const { watch } = await getWatch(t, watchId);
+    const latest = await latestFor(t, watchId);
     expect(watch).toMatchObject({ lastResult: "baseline", latestSource: "firecrawl" });
     expect(latest).toMatchObject({ title: "Live page", source: "firecrawl", preview: "# Live\n\nPlan: $10" });
   });

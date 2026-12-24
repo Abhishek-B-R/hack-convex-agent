@@ -790,3 +790,8 @@ input[aria-invalid="true"] {
 #list-heading:focus-visible {
   outline: 3px solid var(--focus);
 }
+
+.snapshot-meta {
+  margin-top: 8px;
+  color: var(--muted);
+}
