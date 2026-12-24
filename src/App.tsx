@@ -90,6 +90,7 @@ export function App({ convexUrl }: { convexUrl: string }) {
             ownerKey={ownerKey}
             atLimit={atLimit}
             maxWatches={maxWatches}
+            showExamples={watches !== undefined && watches.length === 0}
             onCreated={(watchId, label) => {
               select(watchId);
               announce(`Now watching ${label}. Saving the first copy.`);

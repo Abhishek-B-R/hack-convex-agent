@@ -10,10 +10,18 @@ type Props = {
   ownerKey: string;
   atLimit: boolean;
   maxWatches: number;
+  /** Offer one-click example pages, for a first visit with nothing watched yet. */
+  showExamples: boolean;
   onCreated: (watchId: Id<"watches">, label: string) => void;
 };
 
-export function AddWatchForm({ ownerKey, atLimit, maxWatches, onCreated }: Props) {
+/** Real public pages that change from time to time and that the Internet Archive keeps copies of. */
+const EXAMPLES = [
+  { url: "https://www.firecrawl.dev/pricing", label: "Firecrawl pricing" },
+  { url: "https://www.convex.dev/pricing", label: "Convex pricing" },
+] as const;
+
+export function AddWatchForm({ ownerKey, atLimit, maxWatches, showExamples, onCreated }: Props) {
   const create = useMutation(api.watches.create);
   const [url, setUrl] = useState("");
   const [label, setLabel] = useState("");
@@ -24,20 +32,22 @@ export function AddWatchForm({ ownerKey, atLimit, maxWatches, onCreated }: Props
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await add(url, label);
+  }
+
+  async function add(submittedUrl: string, submittedLabel: string) {
     if (submitting) {
       return;
     }
-    const checked = checkWatchUrl(url);
+    const checked = checkWatchUrl(submittedUrl);
     if (!checked.ok) {
       setError(checked.reason);
       return;
     }
     setError(null);
     setSubmitting(true);
-    const submittedUrl = url;
-    const submittedLabel = label;
     try {
-      const trimmedLabel = label.trim();
+      const trimmedLabel = submittedLabel.trim();
       const watchId = await create({
         ownerKey,
         url: checked.url,
@@ -118,6 +128,24 @@ export function AddWatchForm({ ownerKey, atLimit, maxWatches, onCreated }: Props
           <button type="submit" className="button primary" disabled={submitting}>
             {submitting ? "Adding…" : "Start watching"}
           </button>
+          {showExamples ? (
+            <div className="examples">
+              <p className="muted small">Or try a real page in one click:</p>
+              <div className="actions">
+                {EXAMPLES.map((example) => (
+                  <button
+                    key={example.url}
+                    type="button"
+                    className="button"
+                    disabled={submitting}
+                    onClick={() => void add(example.url, example.label)}
+                  >
+                    {example.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </form>
       )}
     </section>

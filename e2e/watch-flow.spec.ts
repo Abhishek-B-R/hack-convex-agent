@@ -9,6 +9,18 @@ test.describe("watching a page", () => {
     await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
   });
 
+  test("starts watching an example page in one click from the empty state", async ({ page }) => {
+    await openApp(page);
+    await page.getByRole("button", { name: "Firecrawl pricing" }).click();
+    const panel = detail(page);
+    await expect(panel.getByRole("heading", { name: "Firecrawl pricing" })).toBeFocused();
+    await expect(panel.getByRole("link", { name: "https://www.firecrawl.dev/pricing" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Firecrawl pricing/ })).toContainText("First snapshot taken");
+    // The examples are only offered while nothing is watched.
+    await expect(page.getByText("Or try a real page in one click:")).toHaveCount(0);
+    await expect(page.getByLabel("Page address")).toHaveValue("");
+  });
+
   test("adds a page, records a change with figures, then sees no change", async ({ page }) => {
     await openApp(page);
     await addWatch(page, "acme.com/pricing", "Acme pricing");
