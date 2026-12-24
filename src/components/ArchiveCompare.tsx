@@ -87,8 +87,16 @@ function ArchiveStatus({ watch, running }: { watch: WatchView; running: boolean 
       </p>
     );
   }
-  if (state === undefined || state.status === "running") {
+  if (state === undefined) {
     return null;
+  }
+  if (state.status === "running") {
+    // Still marked as running long after it should have finished: the run was lost.
+    return (
+      <p className="callout callout-error" role="status">
+        The last comparison did not finish. Press Compare to try again.
+      </p>
+    );
   }
   if (state.status === "error") {
     return (
