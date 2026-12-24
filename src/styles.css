@@ -406,7 +406,7 @@ input[aria-invalid="true"] {
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   padding: 1px 7px;
   border: 1px solid currentColor;
   border-radius: var(--radius);
@@ -605,6 +605,11 @@ input[aria-invalid="true"] {
   align-items: center;
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.count-add,
+.count-remove {
+  white-space: nowrap;
 }
 
 .count-add {
