@@ -75,7 +75,7 @@ export function WatchDetail({ ownerKey, watchId, now, onClose, onDeleted, announ
             <strong>The last check failed:</strong> {watch.lastError}
           </p>
           {watch.paused && watch.pausedReason === "failures" ? (
-            <p>Checks are paused after {watch.consecutiveFailures} failures in a row. Resume when the page is back.</p>
+            <p>Scheduled checks were paused after repeated failures. Resume them when the problem is fixed.</p>
           ) : watch.consecutiveFailures > 1 ? (
             <p>{watch.consecutiveFailures} failures in a row.</p>
           ) : null}

@@ -127,9 +127,20 @@ export function errorForStatus(status: number, body: unknown): ScrapeError {
   if (status === 402) {
     return new ScrapeError("The Firecrawl account has run out of credits.", false);
   }
-  if (status === 408 || status === 429 || status >= 500) {
-    const reason = status === 429 ? "Firecrawl is rate limiting requests." : `Firecrawl returned HTTP ${status}.`;
-    return new ScrapeError(reason, true);
+  if (status === 429) {
+    // Firecrawl may say how long to wait. Retrying within minutes is pointless
+    // when the wait is longer than our retry schedule.
+    const waitSeconds = retryAfterSeconds(body);
+    if (waitSeconds !== null && waitSeconds > MAX_RETRY_WAIT_SECONDS) {
+      return new ScrapeError(
+        `Firecrawl is rate limiting requests for about ${Math.ceil(waitSeconds / 60)} more minutes.`,
+        false,
+      );
+    }
+    return new ScrapeError("Firecrawl is rate limiting requests.", true);
+  }
+  if (status === 408 || status >= 500) {
+    return new ScrapeError(`Firecrawl returned HTTP ${status}.`, true);
   }
   return new ScrapeError(
     detail === null ? `Firecrawl could not fetch the page (HTTP ${status}).` : `Firecrawl could not fetch the page: ${detail}`,
@@ -154,6 +165,16 @@ export function parseScrapeResponse(body: unknown): ScrapedPage {
   const rawTitle = metadata.title;
   const title = typeof rawTitle === "string" ? rawTitle : Array.isArray(rawTitle) && typeof rawTitle[0] === "string" ? rawTitle[0] : "";
   return { markdown: data.markdown, title: cleanText(title, 200), source: "firecrawl" };
+}
+
+/** Longest wait a retry can still cover (the last retry runs about 2.5 minutes after the first try). */
+const MAX_RETRY_WAIT_SECONDS = 120;
+
+function retryAfterSeconds(body: unknown): number | null {
+  if (isRecord(body) && typeof body.retry_after_seconds === "number" && Number.isFinite(body.retry_after_seconds)) {
+    return body.retry_after_seconds;
+  }
+  return null;
 }
 
 function errorDetail(body: unknown): string | null {
