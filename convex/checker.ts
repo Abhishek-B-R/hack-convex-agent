@@ -15,6 +15,7 @@ import {
 } from "../shared/limits";
 import { findNumberChanges } from "../shared/numbers";
 import { sha256Hex } from "../shared/ownerKey";
+import { safeSlice } from "../shared/text";
 import { isRunActive, startRun, takeCheckBudget } from "./lib/runs";
 import { ScrapeError, scrapePage } from "./lib/scrape";
 import { diffLineValidator, numberChangeValidator, sourceValidator } from "./schema";
@@ -146,7 +147,7 @@ export const runCheck = internalAction({
       throw error;
     }
 
-    const cappedText = page.markdown.length > MAX_SNAPSHOT_CHARS ? page.markdown.slice(0, MAX_SNAPSHOT_CHARS) : page.markdown;
+    const cappedText = safeSlice(page.markdown, MAX_SNAPSHOT_CHARS);
     const lines = normalizeLines(cappedText);
     const text = lines.join("\n");
     const contentHash = await sha256Hex(text);

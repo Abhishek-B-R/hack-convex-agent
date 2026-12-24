@@ -1,4 +1,5 @@
 import { FixtureFetchError, fixturePage } from "../../shared/fixtures";
+import { clip, toWellFormed } from "../../shared/text";
 
 export type ScrapeSource = "firecrawl" | "fixture";
 
@@ -164,7 +165,7 @@ export function parseScrapeResponse(body: unknown): ScrapedPage {
   }
   const rawTitle = metadata.title;
   const title = typeof rawTitle === "string" ? rawTitle : Array.isArray(rawTitle) && typeof rawTitle[0] === "string" ? rawTitle[0] : "";
-  return { markdown: data.markdown, title: cleanText(title, 200), source: "firecrawl" };
+  return { markdown: toWellFormed(data.markdown), title: cleanText(title, 200), source: "firecrawl" };
 }
 
 /** Longest wait a retry can still cover (the last retry runs about 2.5 minutes after the first try). */
@@ -187,8 +188,8 @@ function errorDetail(body: unknown): string | null {
 /** Strips control characters and caps length so upstream text is safe to store and show. */
 function cleanText(text: string, max: number): string {
   // eslint-disable-next-line no-control-regex
-  const clean = text.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
-  return clean.length > max ? `${clean.slice(0, max)}…` : clean;
+  const clean = toWellFormed(text).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  return clip(clean, max);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

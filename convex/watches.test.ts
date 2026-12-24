@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { MAX_CONSECUTIVE_FAILURES, MAX_SNAPSHOTS_PER_WATCH, MAX_WATCHES_PER_OWNER, RUN_STALE_AFTER_MS } from "../shared/limits";
+import {
+  MAX_CONSECUTIVE_FAILURES,
+  MAX_SNAPSHOT_CHARS,
+  MAX_SNAPSHOTS_PER_WATCH,
+  MAX_WATCHES_PER_OWNER,
+  RUN_STALE_AFTER_MS,
+} from "../shared/limits";
 import { setup } from "./test.setup";
 
 const ALICE = "A".repeat(43);
@@ -280,6 +286,45 @@ describe("Firecrawl mode", () => {
     expect(latest).toMatchObject({ title: "Live page", source: "firecrawl", preview: "# Live\n\nPlan: $10" });
   });
 
+  it("never stores a split emoji when cutting long lines and long pages", async () => {
+    vi.stubEnv("FIRECRAWL_API_KEY", "fc-test-key");
+    // Emoji placed so that the 400-character diff line cut and the 200,000-character
+    // page cap both land in the middle of a surrogate pair.
+    const longLine = (price: number) => `${"x".repeat(399)}😀 costs $${price}`;
+    const page = (price: number) => `${longLine(price)}\n${"y".repeat(MAX_SNAPSHOT_CHARS - 412)}😀😀`;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(firecrawlOk(page(1)))
+      .mockResolvedValueOnce(firecrawlOk(page(2)));
+    vi.stubGlobal("fetch", fetchMock);
+    const t = setup();
+    const watchId = await createWatch(t, "https://emoji.example.com/");
+    await settle(t);
+    await t.mutation(api.watches.checkNow, { ownerKey: ALICE, watchId });
+    await settle(t);
+
+    const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    const stored = await t.run(async (ctx) => ({
+      snapshots: await ctx.db.query("snapshots").collect(),
+      changes: await ctx.db.query("changes").collect(),
+    }));
+    expect(stored.snapshots).toHaveLength(2);
+    for (const snapshot of stored.snapshots) {
+      expect(lone.test(snapshot.text)).toBe(false);
+      expect(snapshot.truncated).toBe(true);
+    }
+    expect(stored.changes).toHaveLength(1);
+    const change = stored.changes[0]!;
+    expect(change.truncated).toBe(true);
+    for (const line of change.lines) {
+      if (line.kind !== "gap") {
+        expect(lone.test(line.text)).toBe(false);
+      }
+    }
+    expect(change.numberChanges.map((c) => `${c.before}->${c.after}`)).toEqual(["$1->$2"]);
+    expect(lone.test(change.numberChanges[0]!.line)).toBe(false);
+  });
+
   it("retries transient failures and then succeeds", async () => {
     vi.stubEnv("FIRECRAWL_API_KEY", "fc-test-key");
     const fetchMock = vi
@@ -414,6 +459,10 @@ describe("updating and removing", () => {
     expect(watch.label).toBe("Acme pricing");
     expect(watch.intervalMinutes).toBe(1440);
     expect(watch.nextCheckAt).toBe((watch.lastCheckedAt ?? 0) + 1440 * 60_000);
+
+    await t.mutation(api.watches.update, { ownerKey: ALICE, watchId, label: "\u202Egnp.exe\u200B Report\uD83D" });
+    ({ watch } = await getWatch(t, watchId));
+    expect(watch.label).toBe("gnp.exe Report\uFFFD");
 
     await t.mutation(api.watches.update, { ownerKey: ALICE, watchId, label: "" });
     ({ watch } = await getWatch(t, watchId));

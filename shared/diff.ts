@@ -7,6 +7,8 @@
  * as such.
  */
 
+import { clip as clipText } from "./text";
+
 export type DiffOp = { type: "equal" | "add" | "remove"; text: string };
 
 export type DiffResult = {
@@ -262,7 +264,7 @@ export function compactDiff(
       return text;
     }
     truncated = true;
-    return `${text.slice(0, maxLineChars)}…`;
+    return clipText(text, maxLineChars);
   };
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i]!;

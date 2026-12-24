@@ -1,4 +1,5 @@
 import type { DiffOp } from "./diff";
+import { clip } from "./text";
 
 /**
  * Finds edits where a line kept its wording but one of its figures changed,
@@ -65,7 +66,7 @@ export function findNumberChanges(
           changes.push({
             before: figure,
             after: next,
-            line: line.length > maxLineChars ? `${line.slice(0, maxLineChars)}…` : line,
+            line: clip(line, maxLineChars),
           });
         }
       });

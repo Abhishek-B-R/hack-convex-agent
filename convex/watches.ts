@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { isCheckInterval, MAX_LABEL_LENGTH, MAX_WATCHES_PER_OWNER } from "../shared/limits";
+import { safeSlice, stripInvisible, toWellFormed } from "../shared/text";
 import { checkWatchUrl, displayHost } from "../shared/url";
 import { userError } from "./lib/errors";
 import { findOwnedWatch, ownerOrNull, requireOwnedWatch, requireOwner } from "./lib/owner";
@@ -115,7 +116,7 @@ export const get = query({
               title: snapshot.title,
               fetchedAt: snapshot.fetchedAt,
               source: snapshot.source,
-              preview: snapshot.text.slice(0, PREVIEW_CHARS),
+              preview: safeSlice(snapshot.text, PREVIEW_CHARS),
               previewTruncated: snapshot.truncated || snapshot.text.length > PREVIEW_CHARS,
             },
     };
@@ -123,8 +124,11 @@ export const get = query({
 });
 
 function cleanLabel(raw: string | undefined, fallback: string): string {
-  // eslint-disable-next-line no-control-regex
-  const label = (raw ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  const label = stripInvisible(toWellFormed(raw ?? ""))
+    // eslint-disable-next-line no-control-regex -- control characters are exactly what this removes
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   if (label.length > MAX_LABEL_LENGTH) {
     throw userError("invalid_input", `Names can be at most ${MAX_LABEL_LENGTH} characters.`);
   }

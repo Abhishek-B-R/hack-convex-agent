@@ -4,6 +4,8 @@ import { query } from "./_generated/server";
 import { findOwnedWatch, ownerOrNull } from "./lib/owner";
 import { diffLineValidator, numberChangeValidator, sourceValidator } from "./schema";
 
+const MAX_PAGE_SIZE = 20;
+
 const changeView = v.object({
   _id: v.id("changes"),
   detectedAt: v.number(),
@@ -36,7 +38,8 @@ export const listForWatch = query({
       .query("changes")
       .withIndex("by_watch", (q) => q.eq("watchId", watch._id))
       .order("desc")
-      .paginate(paginationOpts);
+      // Change records can be large, so a page is capped whatever the client asks for.
+      .paginate({ ...paginationOpts, numItems: Math.min(Math.max(1, Math.floor(paginationOpts.numItems) || 1), MAX_PAGE_SIZE) });
     return {
       ...result,
       page: result.page.map((change) => ({
