@@ -103,6 +103,7 @@ test.describe("watching a page", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
     await expect(page.getByText("You are not watching any pages yet.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your pages" })).toBeFocused();
   });
 
   test("keeps pages private to a browser key and can switch keys", async ({ page, browser }) => {

@@ -12,7 +12,7 @@ type Props = {
 export function WatchList({ watches, selectedId, now, onSelect }: Props) {
   return (
     <section className="panel" aria-labelledby="list-heading" aria-busy={watches === undefined}>
-      <h2 id="list-heading">
+      <h2 id="list-heading" tabIndex={-1}>
         Your pages{watches !== undefined && watches.length > 0 ? <span className="count"> ({watches.length})</span> : null}
       </h2>
       {watches === undefined ? (
@@ -36,6 +36,7 @@ export function WatchList({ watches, selectedId, now, onSelect }: Props) {
                   type="button"
                   className={`watch-item${selected ? " selected" : ""}`}
                   aria-current={selected ? "true" : undefined}
+                  data-watch-id={watch._id}
                   onClick={() => onSelect(watch._id)}
                 >
                   <span className="watch-item-top">

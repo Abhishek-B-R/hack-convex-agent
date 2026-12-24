@@ -39,6 +39,7 @@ test("fits a 375px screen and switches between list and detail @mobile", async (
 
   await detail(page).getByRole("button", { name: "← All pages" }).click();
   await expect(page.getByRole("heading", { name: "Watch a page" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /A page with a long name/ })).toBeFocused();
   await expect(page.getByRole("heading", { name: "How it works" })).toBeHidden();
   await expectNoHorizontalScroll(page);
 });

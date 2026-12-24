@@ -776,3 +776,11 @@ input[aria-invalid="true"] {
   flex-direction: column;
   gap: 12px;
 }
+
+#list-heading:focus {
+  outline: none;
+}
+
+#list-heading:focus-visible {
+  outline: 3px solid var(--focus);
+}

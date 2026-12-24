@@ -34,6 +34,18 @@ export function App() {
     [announce, select],
   );
 
+  /** After the detail view closes, put keyboard focus somewhere sensible in the list. */
+  const closeDetail = useCallback(
+    (returnTo: string | null) => {
+      select(null);
+      window.requestAnimationFrame(() => {
+        const item = returnTo === null ? null : document.querySelector<HTMLElement>(`[data-watch-id="${CSS.escape(returnTo)}"]`);
+        (item ?? document.getElementById("list-heading"))?.focus();
+      });
+    },
+    [select],
+  );
+
   const maxWatches = status?.maxWatches ?? 25;
   const atLimit = watches !== undefined && watches.length >= maxWatches;
 
@@ -81,8 +93,8 @@ export function App() {
               ownerKey={ownerKey}
               watchId={selectedId}
               now={now}
-              onClose={() => select(null)}
-              onDeleted={() => select(null)}
+              onClose={() => closeDetail(selectedId)}
+              onDeleted={() => closeDetail(null)}
               announce={announce}
             />
           ) : (
