@@ -107,7 +107,8 @@ Optional settings:
 - Scheduled checks pause for a key whose browser has not opened the app for 30 days, so abandoned pages do not use up the shared budget. The next visit resumes them.
 - Each run has an id; a late result from a superseded or removed run is discarded, and runs that never report back are cleared after 10 minutes.
 - The last 20 copies and 200 change records are kept per page. Page text is capped at 200,000 characters and each change record at 400 diff lines.
-- A comparison with an archived copy costs one Firecrawl request, so it counts as a manual check and against the daily budget. It is not retried automatically; the message says when trying again may help.
+- A comparison with an archived copy costs one Firecrawl request, so it counts as a manual check and against the daily budget. The archive lookup itself costs nothing and is retried twice (after 2 and 6 seconds) when the archive answers 503 or times out, which it often does for pages it has not looked up recently. The Firecrawl read is not retried; the message says when trying again may help.
+- The archive returns the capture closest to the chosen date. A capture newer than Fineprint's latest copy is refused rather than diffed backwards.
 - The feed lists the 30 most recent detected changes across a key's pages, up to 60 diff lines each, and tells readers to cache it for 5 minutes.
 - Page text is rendered as plain text, never as HTML. Feed entries are plain text too (`type="text"`), so page content cannot inject markup into a feed reader.
 
