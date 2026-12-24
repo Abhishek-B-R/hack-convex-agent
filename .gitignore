@@ -12,8 +12,6 @@ data/raw/
 *.egg-info/
 build/
 .env.local
-AGENTS.md
-CLAUDE.md
 .agents/
 .cursor/
 test-results/
