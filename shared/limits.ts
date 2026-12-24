@@ -25,6 +25,15 @@ export const MAX_DIFF_LINE_CHARS = 400;
 
 /** A run that has not reported back after this long is treated as lost. */
 export const RUN_STALE_AFTER_MS = 10 * 60 * 1000;
+/**
+ * Scheduled checks stop for keys whose browser has not opened the app for this
+ * long, so abandoned pages do not use up the shared daily budget. They resume
+ * on the next visit.
+ */
+export const INACTIVE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+/** How often a visit refreshes the owner's last-seen time. */
+export const SEEN_REFRESH_MS = 60 * 60 * 1000;
+
 /** Watches pause themselves after this many failed checks in a row. */
 export const MAX_CONSECUTIVE_FAILURES = 5;
 /** Retries for transient scrape failures, and the delay before each one. */

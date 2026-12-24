@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { SEEN_REFRESH_MS } from "../../shared/limits";
 import { hashOwnerKey, isOwnerKey } from "../../shared/ownerKey";
 import { userError } from "./errors";
 
@@ -43,4 +44,28 @@ export async function requireOwnedWatch(
     throw userError("not_found", "That watch no longer exists.");
   }
   return watch;
+}
+
+export async function findOwnerRecord(ctx: QueryCtx, ownerHash: string): Promise<Doc<"owners"> | null> {
+  return await ctx.db
+    .query("owners")
+    .withIndex("by_owner", (q) => q.eq("ownerHash", ownerHash))
+    .unique();
+}
+
+/**
+ * Records that the key's browser used the app. Writes at most once per
+ * SEEN_REFRESH_MS so frequent visits do not cause write churn. Returns the
+ * previous last-seen time (null for a new key).
+ */
+export async function markSeen(ctx: MutationCtx, ownerHash: string, now: number): Promise<number | null> {
+  const record = await findOwnerRecord(ctx, ownerHash);
+  if (record === null) {
+    await ctx.db.insert("owners", { ownerHash, lastSeenAt: now });
+    return null;
+  }
+  if (now - record.lastSeenAt >= SEEN_REFRESH_MS) {
+    await ctx.db.patch("owners", record._id, { lastSeenAt: now });
+  }
+  return record.lastSeenAt;
 }

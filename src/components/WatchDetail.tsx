@@ -82,6 +82,13 @@ export function WatchDetail({ ownerKey, watchId, now, onClose, onDeleted, announ
         </div>
       ) : null}
 
+      {watch.paused && watch.pausedReason === "inactive" ? (
+        <p className="callout callout-warning">
+          Scheduled checks were paused because this key had not opened Fineprint for 30 days. Opening the app resumes
+          them.
+        </p>
+      ) : null}
+
       <Actions ownerKey={ownerKey} watch={watch} now={now} onDeleted={onDeleted} announce={announce} />
 
       <h3 className="section-heading">Changes</h3>

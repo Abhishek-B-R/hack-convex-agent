@@ -1,6 +1,8 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+export const pausedReasonValidator = v.union(v.literal("manual"), v.literal("failures"), v.literal("inactive"));
+
 export const sourceValidator = v.union(v.literal("firecrawl"), v.literal("fixture"));
 
 export const diffLineValidator = v.union(
@@ -18,6 +20,12 @@ export const numberChangeValidator = v.object({
 });
 
 export default defineSchema({
+  /** One row per browser key: when it last used the app. */
+  owners: defineTable({
+    ownerHash: v.string(),
+    lastSeenAt: v.number(),
+  }).index("by_owner", ["ownerHash"]),
+
   watches: defineTable({
     /** SHA-256 of the owner's private browser key. */
     ownerHash: v.string(),
@@ -26,7 +34,7 @@ export default defineSchema({
     label: v.string(),
     intervalMinutes: v.number(),
     paused: v.boolean(),
-    pausedReason: v.optional(v.union(v.literal("manual"), v.literal("failures"))),
+    pausedReason: v.optional(pausedReasonValidator),
     nextCheckAt: v.number(),
     /** Set while a check is running; results from any other run are discarded. */
     activeRunId: v.optional(v.string()),

@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { compactDiff, diffLines, normalizeLines } from "../shared/diff";
 import {
+  INACTIVE_AFTER_MS,
   MAX_CHANGES_PER_WATCH,
   MAX_CONSECUTIVE_FAILURES,
   MAX_DIFF_LINE_CHARS,
@@ -16,6 +17,7 @@ import {
 import { findNumberChanges } from "../shared/numbers";
 import { sha256Hex } from "../shared/ownerKey";
 import { safeSlice } from "../shared/text";
+import { findOwnerRecord } from "./lib/owner";
 import { isRunActive, startRun, takeCheckBudget } from "./lib/runs";
 import { ScrapeError, scrapePage } from "./lib/scrape";
 import { diffLineValidator, numberChangeValidator, sourceValidator } from "./schema";
@@ -30,7 +32,7 @@ const MINUTE_MS = 60_000;
  */
 export const dispatchDue = internalMutation({
   args: {},
-  returns: v.object({ started: v.number(), deferred: v.number(), recovered: v.number() }),
+  returns: v.object({ started: v.number(), deferred: v.number(), recovered: v.number(), paused: v.number() }),
   handler: async (ctx) => {
     const now = Date.now();
     const recovered = await recoverStaleRuns(ctx, now);
@@ -42,7 +44,15 @@ export const dispatchDue = internalMutation({
 
     let started = 0;
     let deferred = 0;
+    let paused = 0;
     for (const watch of due) {
+      const owner = await findOwnerRecord(ctx, watch.ownerHash);
+      if (owner === null || now - owner.lastSeenAt > INACTIVE_AFTER_MS) {
+        // Nobody has opened these pages for a long time: stop spending the shared budget.
+        await ctx.db.patch("watches", watch._id, { paused: true, pausedReason: "inactive" });
+        paused++;
+        continue;
+      }
       if (isRunActive(watch, now)) {
         await ctx.db.patch("watches", watch._id, { nextCheckAt: now + watch.intervalMinutes * MINUTE_MS });
         continue;
@@ -61,13 +71,13 @@ export const dispatchDue = internalMutation({
       started++;
     }
 
-    if (due.length === DISPATCH_BATCH && started > 0) {
+    if (due.length === DISPATCH_BATCH && started + paused > 0) {
       await ctx.scheduler.runAfter(0, internal.checker.dispatchDue, {});
     }
-    if (started > 0 || deferred > 0 || recovered > 0) {
-      console.log(`dispatchDue: started=${started} deferred=${deferred} recovered=${recovered}`);
+    if (started > 0 || deferred > 0 || recovered > 0 || paused > 0) {
+      console.log(`dispatchDue: started=${started} deferred=${deferred} recovered=${recovered} paused=${paused}`);
     }
-    return { started, deferred, recovered };
+    return { started, deferred, recovered, paused };
   },
 });
 

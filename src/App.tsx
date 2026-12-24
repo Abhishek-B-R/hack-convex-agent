@@ -1,10 +1,11 @@
-import { useQuery } from "convex/react";
-import { useCallback, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { AddWatchForm } from "./components/AddWatchForm";
 import { KeyPanel } from "./components/KeyPanel";
 import { WatchDetail } from "./components/WatchDetail";
 import { WatchList } from "./components/WatchList";
+import { reportError } from "./lib/monitoring";
 import { loadOwnerKey, saveOwnerKey, type StoredKey } from "./lib/ownerKey";
 import { useSelectedWatch } from "./lib/route";
 import { useNow } from "./lib/time";
@@ -17,6 +18,12 @@ export function App() {
   const [selectedId, select] = useSelectedWatch();
   const [announcement, setAnnouncement] = useState("");
   const now = useNow();
+  const touch = useMutation(api.owners.touch);
+
+  // Tell the backend this key is in use, so its scheduled checks keep running.
+  useEffect(() => {
+    touch({ ownerKey }).catch((error: unknown) => reportError(error, { action: "touch" }));
+  }, [ownerKey, touch]);
 
   const announce = useCallback((message: string) => {
     // Clear first so repeating the same message is still read out.

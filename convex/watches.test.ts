@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import {
+  INACTIVE_AFTER_MS,
   MAX_CONSECUTIVE_FAILURES,
   MAX_SNAPSHOT_CHARS,
   MAX_SNAPSHOTS_PER_WATCH,
@@ -396,7 +397,7 @@ describe("scheduling", () => {
 
     vi.advanceTimersByTime(HOUR * 60 * 1000 + 1);
     const result = await t.mutation(internal.checker.dispatchDue, {});
-    expect(result).toEqual({ started: 1, deferred: 0, recovered: 0 });
+    expect(result).toEqual({ started: 1, deferred: 0, recovered: 0, paused: 0 });
     await settle(t);
     expect((await getWatch(t, active)).watch.checkCount).toBe(2);
     expect((await getWatch(t, paused)).watch.checkCount).toBe(1);
@@ -438,6 +439,39 @@ describe("scheduling", () => {
     const { watch } = await getWatch(t, watchId);
     expect(watch).toMatchObject({ lastResult: "error", consecutiveFailures: 1 });
     expect(watch.runStartedAt).toBeUndefined();
+  });
+
+  it("pauses pages of keys unused for 30 days and resumes them on the next visit", async () => {
+    const t = setup();
+    const watchId = await createWatch(t);
+    await settle(t);
+    // Opening the app with no pages leaves no owner record.
+    await t.mutation(api.owners.touch, { ownerKey: BOB });
+    expect(await t.run(async (ctx) => (await ctx.db.query("owners").collect()).length)).toBe(1);
+
+    vi.advanceTimersByTime(INACTIVE_AFTER_MS + 60_000);
+    const result = await t.mutation(internal.checker.dispatchDue, {});
+    expect(result).toMatchObject({ started: 0, paused: 1 });
+    expect((await getWatch(t, watchId)).watch).toMatchObject({ paused: true, pausedReason: "inactive" });
+
+    expect(await t.mutation(api.owners.touch, { ownerKey: ALICE })).toEqual({ resumed: 1 });
+    const { watch } = await getWatch(t, watchId);
+    expect(watch.paused).toBe(false);
+    expect(watch.pausedReason).toBeUndefined();
+    expect((await t.mutation(internal.checker.dispatchDue, {})).started).toBe(1);
+  });
+
+  it("keeps checking pages of a key that is in use", async () => {
+    const t = setup();
+    const watchId = await createWatch(t);
+    await settle(t);
+    for (let day = 0; day < 40; day += 10) {
+      vi.advanceTimersByTime(10 * 24 * 60 * 60 * 1000);
+      await t.mutation(api.owners.touch, { ownerKey: ALICE });
+      await t.mutation(internal.checker.dispatchDue, {});
+      await settle(t);
+    }
+    expect((await getWatch(t, watchId)).watch).toMatchObject({ paused: false, checkCount: 5 });
   });
 
   it("ignores results from a superseded run", async () => {

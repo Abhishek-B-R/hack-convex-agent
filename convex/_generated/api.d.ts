@@ -16,6 +16,7 @@ import type * as lib_errors from "../lib/errors.js";
 import type * as lib_owner from "../lib/owner.js";
 import type * as lib_runs from "../lib/runs.js";
 import type * as lib_scrape from "../lib/scrape.js";
+import type * as owners from "../owners.js";
 import type * as rateLimits from "../rateLimits.js";
 import type * as system from "../system.js";
 import type * as watches from "../watches.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   "lib/owner": typeof lib_owner;
   "lib/runs": typeof lib_runs;
   "lib/scrape": typeof lib_scrape;
+  owners: typeof owners;
   rateLimits: typeof rateLimits;
   system: typeof system;
   watches: typeof watches;

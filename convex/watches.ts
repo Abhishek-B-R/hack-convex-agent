@@ -6,10 +6,10 @@ import { isCheckInterval, MAX_LABEL_LENGTH, MAX_WATCHES_PER_OWNER } from "../sha
 import { safeSlice, stripInvisible, toWellFormed } from "../shared/text";
 import { checkWatchUrl, displayHost } from "../shared/url";
 import { userError } from "./lib/errors";
-import { findOwnedWatch, ownerOrNull, requireOwnedWatch, requireOwner } from "./lib/owner";
+import { findOwnedWatch, markSeen, ownerOrNull, requireOwnedWatch, requireOwner } from "./lib/owner";
 import { isRunActive, startRun, takeCheckBudget } from "./lib/runs";
 import { rateLimiter } from "./rateLimits";
-import { sourceValidator } from "./schema";
+import { pausedReasonValidator, sourceValidator } from "./schema";
 
 const MINUTE_MS = 60_000;
 const PREVIEW_CHARS = 6_000;
@@ -22,7 +22,7 @@ export const watchView = v.object({
   label: v.string(),
   intervalMinutes: v.number(),
   paused: v.boolean(),
-  pausedReason: v.optional(v.union(v.literal("manual"), v.literal("failures"))),
+  pausedReason: v.optional(pausedReasonValidator),
   nextCheckAt: v.number(),
   /** Start time of the run in progress, if any (may be in the future while a retry waits). */
   runStartedAt: v.optional(v.number()),
@@ -184,6 +184,7 @@ export const create = mutation({
     }
 
     const now = Date.now();
+    await markSeen(ctx, ownerHash, now);
     const watchId = await ctx.db.insert("watches", {
       ownerHash,
       url: checked.url,
@@ -228,6 +229,7 @@ export const update = mutation({
     const ownerHash = await requireOwner(args.ownerKey);
     const watch = await requireOwnedWatch(ctx, ownerHash, args.watchId);
     const now = Date.now();
+    await markSeen(ctx, ownerHash, now);
     const patch: Partial<Doc<"watches">> = {};
 
     if (args.label !== undefined) {
@@ -261,6 +263,7 @@ export const checkNow = mutation({
     const ownerHash = await requireOwner(args.ownerKey);
     const watch = await requireOwnedWatch(ctx, ownerHash, args.watchId);
     const now = Date.now();
+    await markSeen(ctx, ownerHash, now);
     if (isRunActive(watch, now)) {
       throw userError("already_running", "A check for this page is already running.");
     }

@@ -91,6 +91,7 @@ Optional settings:
 - Rate limits (Convex rate limiter component): adding pages and manual checks per key, page creation across the deployment, a per-minute burst limit and the daily fetch budget. When the budget runs out, scheduled checks are deferred, not dropped.
 - Only public `http` and `https` addresses on standard ports are accepted. IP addresses, `localhost` and private suffixes such as `.local` and `.internal` are refused.
 - Transient Firecrawl failures (timeouts, 429, 5xx, network errors) are retried twice, after 30 seconds and 2 minutes. A watch pauses itself after 5 failed checks in a row.
+- Scheduled checks pause for a key whose browser has not opened the app for 30 days, so abandoned pages do not use up the shared budget. The next visit resumes them.
 - Each run has an id; a late result from a superseded or removed run is discarded, and runs that never report back are cleared after 10 minutes.
 - The last 20 copies and 200 change records are kept per page. Page text is capped at 200,000 characters and each change record at 400 diff lines.
 - Page text is rendered as plain text, never as HTML.
