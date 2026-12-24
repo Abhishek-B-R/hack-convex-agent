@@ -405,6 +405,11 @@ input[aria-invalid="true"] {
   color: var(--warn-text);
 }
 
+.badge-archive {
+  background: #ede9fe;
+  color: #4c1d95;
+}
+
 .badge-checking {
   background: #e0f2fe;
   color: #0c4a6e;
@@ -516,6 +521,15 @@ input[aria-invalid="true"] {
   width: auto;
   min-width: 0;
   max-width: 100%;
+}
+
+.archive-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
 }
 
 .section-heading {

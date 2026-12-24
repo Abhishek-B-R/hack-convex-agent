@@ -5,6 +5,7 @@ import { CHECK_INTERVALS, describeInterval, isCheckInterval, MAX_LABEL_LENGTH } 
 import { messageFromError } from "../lib/errors";
 import { formatDateTime, relativeTime, timeAgo } from "../lib/time";
 import type { WatchView } from "../types";
+import { ArchiveCompare } from "./ArchiveCompare";
 import { ChangeCard } from "./ChangeCard";
 import { StatusBadge, watchState } from "./StatusBadge";
 
@@ -92,6 +93,7 @@ export function WatchDetail({ ownerKey, watchId, now, onClose, onDeleted, announ
       <Actions ownerKey={ownerKey} watch={watch} now={now} onDeleted={onDeleted} announce={announce} />
 
       <h3 className="section-heading">Changes</h3>
+      <ArchiveCompare ownerKey={ownerKey} watch={watch} now={now} announce={announce} />
       <ChangeHistory ownerKey={ownerKey} watch={watch} now={now} />
 
       <h3 className="section-heading">Latest copy</h3>

@@ -42,3 +42,9 @@ export function formatDateTime(at: number): string {
 export function timeAgo(at: number, now: number): string {
   return relativeTime(Math.min(at, now), now);
 }
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+
+export function formatDate(at: number): string {
+  return dateFormat.format(new Date(at));
+}

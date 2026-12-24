@@ -1,5 +1,5 @@
 import type { ChangeView } from "../types";
-import { formatDateTime, timeAgo } from "../lib/time";
+import { formatDate, formatDateTime, timeAgo } from "../lib/time";
 
 type Props = { change: ChangeView; now: number };
 
@@ -8,13 +8,22 @@ export function ChangeCard({ change, now }: Props) {
   return (
     <article className="change" aria-labelledby={headingId}>
       <header className="change-header">
-        <h4 id={headingId}>
-          Changed <time dateTime={new Date(change.detectedAt).toISOString()}>{formatDateTime(change.detectedAt)}</time>
-          <span className="muted"> ({timeAgo(change.detectedAt, now)})</span>
-        </h4>
+        {change.archivedAt !== undefined ? (
+          <h4 id={headingId}>
+            Changes since the archived copy of{" "}
+            <time dateTime={new Date(change.archivedAt).toISOString()}>{formatDate(change.archivedAt)}</time>
+            <span className="muted"> (compared {timeAgo(change.detectedAt, now)})</span>
+          </h4>
+        ) : (
+          <h4 id={headingId}>
+            Changed <time dateTime={new Date(change.detectedAt).toISOString()}>{formatDateTime(change.detectedAt)}</time>
+            <span className="muted"> ({timeAgo(change.detectedAt, now)})</span>
+          </h4>
+        )}
         <p className="change-counts">
           <span className="count-add">+{change.added} added</span>
           <span className="count-remove">−{change.removed} removed</span>
+          {change.archivedAt !== undefined ? <span className="badge badge-archive">Internet Archive</span> : null}
           {change.source === "fixture" ? <span className="badge badge-synthetic">Synthetic</span> : null}
         </p>
       </header>
