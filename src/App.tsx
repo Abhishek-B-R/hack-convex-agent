@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { AddWatchForm } from "./components/AddWatchForm";
+import { ConnectionBanner } from "./components/ConnectionBanner";
 import { KeyPanel } from "./components/KeyPanel";
 import { WatchDetail } from "./components/WatchDetail";
 import { WatchList } from "./components/WatchList";
@@ -72,6 +73,8 @@ export function App() {
           </div>
         </div>
       </header>
+
+      <ConnectionBanner />
 
       {status?.mode === "fixture" ? (
         <div className="banner" role="note">
