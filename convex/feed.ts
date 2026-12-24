@@ -6,6 +6,8 @@ import { MAX_WATCHES_PER_OWNER } from "../shared/limits";
 
 /** Recent changes per page considered for the feed. */
 const PER_WATCH = 10;
+/** Change records read per page at most, archive comparisons included. */
+const MAX_READ_PER_WATCH = 40;
 
 /**
  * The newest detected changes across every page of the key that owns
@@ -53,14 +55,21 @@ export const entriesForToken = internalQuery({
 
     const entries: FeedEntry[] = [];
     for (const watch of watches) {
-      const changes = await ctx.db
+      // Archive comparisons share the table, so skip past them rather than
+      // letting a run of comparisons hide the detected changes behind them.
+      let found = 0;
+      let read = 0;
+      for await (const change of ctx.db
         .query("changes")
         .withIndex("by_watch", (q) => q.eq("watchId", watch._id))
-        .order("desc")
-        .take(PER_WATCH);
-      for (const change of changes) {
+        .order("desc")) {
         if (change.archivedAt === undefined) {
           entries.push(toEntry(watch, change));
+          found++;
+        }
+        read++;
+        if (found >= PER_WATCH || read >= MAX_READ_PER_WATCH) {
+          break;
         }
       }
     }

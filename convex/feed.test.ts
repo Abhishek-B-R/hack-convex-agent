@@ -50,6 +50,39 @@ describe("GET /feed", () => {
     expect(xml).not.toContain("archived");
   });
 
+  it("still lists a detected change after many newer archive comparisons", async () => {
+    const t = setup();
+    const watchId = await t.mutation(api.watches.create, { ownerKey: ALICE, url: "https://acme.com/pricing", intervalMinutes: 60 });
+    await settle(t);
+    await t.mutation(api.watches.checkNow, { ownerKey: ALICE, watchId });
+    await settle(t);
+    // More comparisons than the per-page window, all newer than the detected change.
+    await t.run(async (ctx) => {
+      const watch = await ctx.db.get(watchId);
+      if (watch?.latestSnapshotId === undefined) {
+        throw new Error("expected a saved copy");
+      }
+      for (let i = 0; i < 15; i++) {
+        await ctx.db.insert("changes", {
+          watchId,
+          detectedAt: Date.now() + i + 1,
+          archivedAt: Date.now() - 86_400_000,
+          toSnapshotId: watch.latestSnapshotId,
+          added: 1,
+          removed: 1,
+          lines: [],
+          numberChanges: [],
+          approximate: false,
+          truncated: false,
+          source: "fixture",
+        });
+      }
+    });
+
+    const xml = await (await t.fetch(`/feed?token=${await tokenFor(ALICE)}`, { method: "GET" })).text();
+    expect(xml.match(/<entry>/g)).toHaveLength(1);
+  });
+
   it("gives one key's token nothing of another key's pages", async () => {
     const t = setup();
     const aliceWatch = await t.mutation(api.watches.create, { ownerKey: ALICE, url: "https://alice.com/pricing", intervalMinutes: 60 });
