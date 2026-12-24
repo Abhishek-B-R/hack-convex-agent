@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-24T11:45:05Z
-- **Last updated:** 2026-12-24T11:54:36Z
+- **Last updated:** 2026-12-24T12:16:32Z
 
 ## Partner evidence
 
@@ -31,3 +31,6 @@ Added the React app: add a page, live list with status, detail view with change 
 
 ### 2026-12-24 - 83e9bbf
 Added Playwright end-to-end tests with axe accessibility scans and a 375px layout check. They caught the delete dialog opening with focus on the wrong button; it now starts on "Keep it" (`e2e/`, `src/components/WatchDetail.tsx`).
+
+### 2026-12-24 - 802d9f7
+Hardening from bug-hunt rounds. Text is now cut without splitting emoji (Convex refuses such strings), a Firecrawl 429 with a long stated wait is not retried, scheduled checks pause for keys unused for 30 days so abandoned pages do not spend the shared budget, the saved page text loads only when opened, a banner explains a lost connection, focus stays in place after closing or deleting a page, and `deploy:worker` refuses a build with no Convex address (`shared/text.ts`, `convex/lib/scrape.ts`, `convex/owners.ts`, `convex/watches.ts`, `src/components/ConnectionBanner.tsx`, `scripts/check-dist.mjs`).

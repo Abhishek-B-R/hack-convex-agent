@@ -14,7 +14,7 @@ Built for [Build Break](https://buildbreak.sh) with **Convex** and **Firecrawl**
 4. If the text changed, a change record is stored with the changed lines, a little context and any figures that changed.
 5. A Convex cron runs every 5 minutes and starts the checks that are due. The React app subscribes to the data with `useQuery`, so new results appear without a reload.
 
-There are no accounts. The browser creates a random 256-bit key on first visit and keeps it in local storage; the backend stores only its SHA-256 hash and every query and mutation checks that the caller's key owns the watch. The key can be copied to another browser from the footer.
+There are no accounts. The browser creates a random 256-bit key on first visit and keeps it in local storage; the backend stores only its SHA-256 hash and every query and mutation that touches a page checks that the caller's key owns it. The key can be copied to another browser from the footer.
 
 ## Partner stack
 
@@ -53,9 +53,9 @@ npm run test:e2e    # Browser tests (Playwright, axe accessibility scans)
 npm run build       # Production build into dist/
 ```
 
-`npm test` covers the diff, the figure detection, address validation, fixtures and the Convex functions: ownership checks between two keys, the full check pipeline, retries with mocked Firecrawl responses (503, network error, 429, 401, page 404), pausing after repeated failures, the scheduler, stale-run recovery, snapshot pruning and cascading deletes. It runs in about 2 seconds.
+`npm test` covers the diff, the figure detection, address validation, fixtures and the Convex functions: ownership checks between two keys, the full check pipeline, retries with mocked Firecrawl responses (503, network error, 429, 401, page 404), pausing after repeated failures or 30 days without a visit, the scheduler, stale-run recovery, snapshot pruning, cascading deletes and text containing emoji at every cut point. It runs in about 2 seconds.
 
-`npm run test:e2e` starts the local stack in demo mode and drives the app in Chromium: adding a page, seeing a change with figures, failed checks, pause and resume, rename, frequency, delete, key isolation and key switching, keyboard-only use, a 375px layout check and axe WCAG 2.1 A and AA scans. On a machine without Playwright's browser, run `npx playwright install chromium` first.
+`npm run test:e2e` starts the local stack in demo mode and drives the app in Chromium: adding a page, seeing a change with figures, failed checks, pause and resume, rename, frequency, delete, key isolation and key switching, keyboard-only use and focus placement, a lost and restored connection, blocked storage and clipboard, a 375px layout check and axe WCAG 2.1 A and AA scans. On a machine without Playwright's browser, run `npx playwright install chromium` first.
 
 ## Deploy
 
