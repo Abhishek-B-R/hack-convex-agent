@@ -46,7 +46,9 @@ function shutdown(code) {
   stopping = true;
   for (const child of children) {
     if (child.exitCode === null) {
-      child.kill("SIGTERM");
+      // SIGINT, like Ctrl+C: `convex dev` stops its local backend on SIGINT but
+      // leaves it running (holding port 3210) on SIGTERM.
+      child.kill("SIGINT");
     }
   }
   process.exitCode = code;
