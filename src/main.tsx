@@ -29,7 +29,7 @@ if (convexUrl === undefined || convexUrl.trim() === "") {
     <StrictMode>
       <ErrorBoundary>
         <ConvexProvider client={convex}>
-          <App />
+          <App convexUrl={convexUrl} />
         </ConvexProvider>
       </ErrorBoundary>
     </StrictMode>,

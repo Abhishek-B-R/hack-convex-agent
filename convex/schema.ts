@@ -37,7 +37,11 @@ export default defineSchema({
   owners: defineTable({
     ownerHash: v.string(),
     lastSeenAt: v.number(),
-  }).index("by_owner", ["ownerHash"]),
+    /** Read-only token for the key's change feed (see shared/feed.ts). */
+    feedToken: v.optional(v.string()),
+  })
+    .index("by_owner", ["ownerHash"])
+    .index("by_feed_token", ["feedToken"]),
 
   watches: defineTable({
     /** SHA-256 of the owner's private browser key. */

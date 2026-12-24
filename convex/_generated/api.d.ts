@@ -13,6 +13,8 @@ import type * as changes from "../changes.js";
 import type * as checker from "../checker.js";
 import type * as cleanup from "../cleanup.js";
 import type * as crons from "../crons.js";
+import type * as feed from "../feed.js";
+import type * as http from "../http.js";
 import type * as lib_archive from "../lib/archive.js";
 import type * as lib_compare from "../lib/compare.js";
 import type * as lib_errors from "../lib/errors.js";
@@ -36,6 +38,8 @@ declare const fullApi: ApiFromModules<{
   checker: typeof checker;
   cleanup: typeof cleanup;
   crons: typeof crons;
+  feed: typeof feed;
+  http: typeof http;
   "lib/archive": typeof lib_archive;
   "lib/compare": typeof lib_compare;
   "lib/errors": typeof lib_errors;

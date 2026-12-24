@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { AddWatchForm } from "./components/AddWatchForm";
 import { ConnectionBanner } from "./components/ConnectionBanner";
+import { FeedPanel } from "./components/FeedPanel";
 import { KeyPanel } from "./components/KeyPanel";
 import { WatchDetail } from "./components/WatchDetail";
 import { WatchList } from "./components/WatchList";
@@ -11,7 +12,7 @@ import { loadOwnerKey, saveOwnerKey, type StoredKey } from "./lib/ownerKey";
 import { useSelectedWatch } from "./lib/route";
 import { useNow } from "./lib/time";
 
-export function App() {
+export function App({ convexUrl }: { convexUrl: string }) {
   const [stored, setStored] = useState<StoredKey>(loadOwnerKey);
   const ownerKey = stored.key;
   const status = useQuery(api.system.status, {});
@@ -123,6 +124,7 @@ export function App() {
       </main>
 
       <footer className="site-footer">
+        {watches !== undefined && watches.length > 0 ? <FeedPanel key={ownerKey} ownerKey={ownerKey} convexUrl={convexUrl} /> : null}
         <KeyPanel ownerKey={ownerKey} persisted={stored.persisted} onReplace={replaceKey} />
         <p className="muted small">
           Built with Convex and Firecrawl.

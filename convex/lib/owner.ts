@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { SEEN_REFRESH_MS } from "../../shared/limits";
+import { feedTokenFor } from "../../shared/feed";
 import { hashOwnerKey, isOwnerKey } from "../../shared/ownerKey";
 import { userError } from "./errors";
 
@@ -54,18 +55,18 @@ export async function findOwnerRecord(ctx: QueryCtx, ownerHash: string): Promise
 }
 
 /**
- * Records that the key's browser used the app. Writes at most once per
- * SEEN_REFRESH_MS so frequent visits do not cause write churn. Returns the
- * previous last-seen time (null for a new key).
+ * Records that the key's browser used the app, and makes sure its feed token
+ * is stored. Writes at most once per SEEN_REFRESH_MS so frequent visits do not
+ * cause write churn. Returns the previous last-seen time (null for a new key).
  */
 export async function markSeen(ctx: MutationCtx, ownerHash: string, now: number): Promise<number | null> {
   const record = await findOwnerRecord(ctx, ownerHash);
   if (record === null) {
-    await ctx.db.insert("owners", { ownerHash, lastSeenAt: now });
+    await ctx.db.insert("owners", { ownerHash, lastSeenAt: now, feedToken: await feedTokenFor(ownerHash) });
     return null;
   }
-  if (now - record.lastSeenAt >= SEEN_REFRESH_MS) {
-    await ctx.db.patch("owners", record._id, { lastSeenAt: now });
+  if (now - record.lastSeenAt >= SEEN_REFRESH_MS || record.feedToken === undefined) {
+    await ctx.db.patch("owners", record._id, { lastSeenAt: now, feedToken: await feedTokenFor(ownerHash) });
   }
   return record.lastSeenAt;
 }
