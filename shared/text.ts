@@ -34,3 +34,12 @@ const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/
 export function stripInvisible(text: string): string {
   return text.replace(INVISIBLE, "");
 }
+
+/**
+ * A markdown line as a reader would see it: leading list markers, heading
+ * marks and quote marks removed. Used only for display; stored text is untouched.
+ */
+export function readableLine(line: string): string {
+  const stripped = line.replace(/^\s*(?:(?:[-*+]|\d{1,3}[.)])\s+|#{1,6}\s+|>\s*)+/, "").trim();
+  return stripped === "" ? line.trim() : stripped;
+}

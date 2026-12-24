@@ -9,7 +9,7 @@
  */
 import { figureMove } from "./numbers";
 import { sha256Hex } from "./ownerKey";
-import { toWellFormed } from "./text";
+import { readableLine, toWellFormed } from "./text";
 
 export const FEED_PATH = "/feed";
 export const FEED_TOKEN_PATTERN = /^[0-9a-f]{64}$/;
@@ -105,7 +105,7 @@ export function entryBody(entry: FeedEntry): string {
     parts.push("Figures that changed:");
     for (const figure of entry.numberChanges) {
       const move = figureMove(figure.before, figure.after);
-      parts.push(`  ${figure.before} → ${figure.after}${move === null ? "" : `, ${move}`}   (${figure.line})`);
+      parts.push(`  ${figure.before} → ${figure.after}${move === null ? "" : `, ${move}`}   (${readableLine(figure.line)})`);
     }
     parts.push("");
   }

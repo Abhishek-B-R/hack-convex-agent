@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clip, safeSlice, stripInvisible, toWellFormed } from "./text";
+import { clip, readableLine, safeSlice, stripInvisible, toWellFormed } from "./text";
 
 const LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
@@ -24,5 +24,22 @@ describe("text helpers", () => {
 
   it("strips zero-width and bidi control characters", () => {
     expect(stripInvisible("\u200Bab\u202Ec\u2066d\uFEFF")).toBe("abcd");
+  });
+});
+
+describe("readableLine", () => {
+  it("drops list, heading and quote markers", () => {
+    expect(readableLine("- $25 per month")).toBe("$25 per month");
+    expect(readableLine("  * Up to 5 seats")).toBe("Up to 5 seats");
+    expect(readableLine("12. Notice period: 30 days")).toBe("Notice period: 30 days");
+    expect(readableLine("## Pro $25")).toBe("Pro $25");
+    expect(readableLine("> - quoted item")).toBe("quoted item");
+  });
+
+  it("keeps lines that only look like markers or have none", () => {
+    expect(readableLine("-20% off")).toBe("-20% off");
+    expect(readableLine("2026.5 release")).toBe("2026.5 release");
+    expect(readableLine("-")).toBe("-");
+    expect(readableLine("Price: $20")).toBe("Price: $20");
   });
 });

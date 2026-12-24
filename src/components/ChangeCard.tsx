@@ -1,5 +1,6 @@
 import type { ChangeView } from "../types";
 import { figureMove } from "../../shared/numbers";
+import { readableLine } from "../../shared/text";
 import { formatDate, formatDateTime, timeAgo } from "../lib/time";
 
 type Props = { change: ChangeView; now: number };
@@ -46,7 +47,7 @@ export function ChangeCard({ change, now }: Props) {
                   {move !== null ? (
                     <span className="figure-move">{move}</span>
                   ) : null}
-                  <span className="figure-line">{figure.line}</span>
+                  <span className="figure-line">{readableLine(figure.line)}</span>
                 </li>
               );
             })}
