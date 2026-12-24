@@ -34,6 +34,8 @@ export function AddWatchForm({ ownerKey, atLimit, maxWatches, onCreated }: Props
     }
     setError(null);
     setSubmitting(true);
+    const submittedUrl = url;
+    const submittedLabel = label;
     try {
       const trimmedLabel = label.trim();
       const watchId = await create({
@@ -42,8 +44,9 @@ export function AddWatchForm({ ownerKey, atLimit, maxWatches, onCreated }: Props
         intervalMinutes: interval,
         ...(trimmedLabel === "" ? {} : { label: trimmedLabel }),
       });
-      setUrl("");
-      setLabel("");
+      // Clear only what was sent: anything typed while the add was in flight stays.
+      setUrl((current) => (current === submittedUrl ? "" : current));
+      setLabel((current) => (current === submittedLabel ? "" : current));
       onCreated(watchId, trimmedLabel === "" ? checked.host : trimmedLabel);
     } catch (caught) {
       setError(messageFromError(caught, "create watch"));

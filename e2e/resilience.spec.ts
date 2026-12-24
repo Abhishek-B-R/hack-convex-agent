@@ -21,11 +21,15 @@ test("explains a lost connection and finishes the queued action once it is back"
   await page.getByRole("button", { name: "Start watching" }).click();
   await expect(page.getByText(/Connection lost\. Reconnecting/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Adding…" })).toBeDisabled();
+  // Start typing the next page while the first add waits for the connection.
+  await page.getByLabel("Page address").fill("https://next.example.com/terms");
 
   cut = false;
   await expect(page.getByText(/Connection lost/)).toBeHidden({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: /offline\.example\.com/ })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Start watching" })).toBeEnabled();
+  // The queued add finished without wiping what was typed in the meantime.
+  await expect(page.getByLabel("Page address")).toHaveValue("https://next.example.com/terms");
 });
 
 test("works when the browser blocks storage and clipboard access", async ({ page }) => {
