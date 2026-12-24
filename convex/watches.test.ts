@@ -365,7 +365,11 @@ describe("scheduling", () => {
     expect((await getWatch(t, watchId)).watch.checkCount).toBe(1);
     await expectUserError(t.mutation(api.watches.checkNow, { ownerKey: ALICE, watchId }), "rate_limited");
 
-    vi.advanceTimersByTime(HOUR * 60 * 1000 + 1);
+    // Make the watch due without moving the clock: the daily window starts at a
+    // random offset, so advancing time could cross into a fresh window.
+    await t.run(async (ctx) => {
+      await ctx.db.patch("watches", watchId, { nextCheckAt: Date.now() - 1 });
+    });
     const result = await t.mutation(internal.checker.dispatchDue, {});
     expect(result.deferred).toBe(1);
     const { watch } = await getWatch(t, watchId);
