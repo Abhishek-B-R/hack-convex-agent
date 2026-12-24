@@ -19,6 +19,19 @@ export const numberChangeValidator = v.object({
   line: v.string(),
 });
 
+/** The latest "compare with an older copy" request for a watch. */
+export const archiveCompareValidator = v.union(
+  v.object({ status: v.literal("running"), runId: v.string(), startedAt: v.number(), lookbackDays: v.number() }),
+  v.object({
+    status: v.literal("done"),
+    finishedAt: v.number(),
+    capturedAt: v.number(),
+    /** True when the archived copy matched today's copy exactly, so no change record was stored. */
+    identical: v.boolean(),
+  }),
+  v.object({ status: v.literal("error"), finishedAt: v.number(), message: v.string() }),
+);
+
 export default defineSchema({
   /** One row per browser key: when it last used the app. */
   owners: defineTable({
@@ -54,6 +67,7 @@ export default defineSchema({
     storedChanges: v.number(),
     latestSnapshotId: v.optional(v.id("snapshots")),
     latestSource: v.optional(sourceValidator),
+    archiveCompare: v.optional(archiveCompareValidator),
   })
     .index("by_owner", ["ownerHash"])
     .index("by_owner_and_url", ["ownerHash", "url"])
@@ -76,7 +90,10 @@ export default defineSchema({
   changes: defineTable({
     watchId: v.id("watches"),
     detectedAt: v.number(),
-    fromSnapshotId: v.id("snapshots"),
+    /** Absent for a comparison with an Internet Archive copy, which is not stored as a snapshot. */
+    fromSnapshotId: v.optional(v.id("snapshots")),
+    /** Set when this record compares today's copy with an Internet Archive copy captured at this time. */
+    archivedAt: v.optional(v.number()),
     toSnapshotId: v.id("snapshots"),
     added: v.number(),
     removed: v.number(),

@@ -16,6 +16,8 @@ const changeView = v.object({
   approximate: v.boolean(),
   truncated: v.boolean(),
   source: sourceValidator,
+  /** Set when the record compares today's copy with an Internet Archive copy captured at this time. */
+  archivedAt: v.optional(v.number()),
 });
 
 /** Detected changes for one watch, newest first. */
@@ -52,6 +54,7 @@ export const listForWatch = query({
         approximate: change.approximate,
         truncated: change.truncated,
         source: change.source,
+        archivedAt: change.archivedAt,
       })),
     };
   },

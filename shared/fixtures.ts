@@ -43,6 +43,23 @@ export function fixturePage(url: string, version: number): FixturePage {
   }
   // 0 -> 0, 1 -> 1, 2 -> 1, 3 -> 2, 4 -> 2: a new revision every other check.
   const revision = Math.ceil(Math.max(0, Math.floor(version)) / 2);
+  return buildPage(url, host, revision);
+}
+
+/**
+ * The synthetic stand-in for an Internet Archive copy: an older revision than
+ * any check produces, so a comparison always has something to show.
+ */
+export function fixtureArchivePage(url: string): FixturePage {
+  const host = safeHost(url);
+  if (host.endsWith(".invalid")) {
+    throw new FixtureFetchError("The archived copy could not be read (synthetic failure for a .invalid host).");
+  }
+  const page = buildPage(url, host, -1);
+  return { ...page, title: page.title.replace("(synthetic fixture)", "(synthetic archived copy)") };
+}
+
+function buildPage(url: string, host: string, revision: number): FixturePage {
   const name = siteName(host);
   switch (pickTemplate(url)) {
     case "pricing":
@@ -57,7 +74,7 @@ export function fixturePage(url: string, version: number): FixturePage {
 function pricingPage(name: string, revision: number): FixturePage {
   const pro = 20 + 5 * revision;
   const team = 49 + 10 * revision;
-  const proSeats = revision >= 2 ? 3 : 5;
+  const proSeats = revision >= 2 ? 3 : revision < 0 ? 10 : 5;
   const lines = [
     FIXTURE_NOTICE,
     "",
@@ -83,20 +100,20 @@ function pricingPage(name: string, revision: number): FixturePage {
     "- Unlimited seats",
     revision >= 1 ? "- Audit log export" : "- Audit log",
     "",
-    "Prices exclude tax. Annual billing saves 15%.",
+    `Prices exclude tax. Annual billing saves ${revision < 0 ? 20 : 15}%.`,
   ];
   return { title: `${name} pricing (synthetic fixture)`, markdown: lines.join("\n") };
 }
 
 function termsPage(name: string, revision: number): FixturePage {
-  const retention = revision >= 1 ? 14 : 30;
+  const retention = revision >= 1 ? 14 : revision < 0 ? 60 : 30;
   const notice = revision >= 2 ? 7 : 30;
   const lines = [
     FIXTURE_NOTICE,
     "",
     `# ${name} terms of service`,
     "",
-    `Last updated: revision ${revision + 1}`,
+    revision < 0 ? "Last updated: original version" : `Last updated: revision ${revision + 1}`,
     "",
     "## 1. Your account",
     "",
@@ -127,7 +144,7 @@ function changelogPage(name: string, revision: number): FixturePage {
     "## Version 2.0\n\n- The legacy v1 API is removed. Migrate to v2.",
     "## Version 2.1\n\n- Rate limits lowered to 60 requests per minute on the free plan.",
   ];
-  const shown = entries.slice(0, Math.min(entries.length, revision + 2)).reverse();
+  const shown = entries.slice(0, Math.max(1, Math.min(entries.length, revision + 2))).reverse();
   const lines = [FIXTURE_NOTICE, "", `# ${name} changelog`, "", ...shown.flatMap((entry) => [entry, ""])];
   return { title: `${name} changelog (synthetic fixture)`, markdown: lines.join("\n").trimEnd() };
 }

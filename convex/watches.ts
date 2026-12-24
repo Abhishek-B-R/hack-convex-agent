@@ -5,7 +5,7 @@ import { mutation, query } from "./_generated/server";
 import { isCheckInterval, MAX_LABEL_LENGTH, MAX_WATCHES_PER_OWNER } from "../shared/limits";
 import { safeSlice, stripInvisible, toWellFormed } from "../shared/text";
 import { checkWatchUrl, displayHost } from "../shared/url";
-import { userError } from "./lib/errors";
+import { userError, waitText } from "./lib/errors";
 import { findOwnedWatch, markSeen, ownerOrNull, requireOwnedWatch, requireOwner } from "./lib/owner";
 import { isRunActive, startRun, takeCheckBudget } from "./lib/runs";
 import { rateLimiter } from "./rateLimits";
@@ -13,6 +13,23 @@ import { pausedReasonValidator, sourceValidator } from "./schema";
 
 const MINUTE_MS = 60_000;
 const PREVIEW_CHARS = 6_000;
+
+/** The archive comparison status as the client sees it: the run id stays on the server. */
+const archiveCompareView = v.union(
+  v.object({ status: v.literal("running"), startedAt: v.number(), lookbackDays: v.number() }),
+  v.object({ status: v.literal("done"), finishedAt: v.number(), capturedAt: v.number(), identical: v.boolean() }),
+  v.object({ status: v.literal("error"), finishedAt: v.number(), message: v.string() }),
+);
+
+function toArchiveCompareView(state: Doc<"watches">["archiveCompare"]): Infer<typeof archiveCompareView> | undefined {
+  if (state === undefined) {
+    return undefined;
+  }
+  if (state.status === "running") {
+    return { status: "running", startedAt: state.startedAt, lookbackDays: state.lookbackDays };
+  }
+  return state;
+}
 
 export const watchView = v.object({
   _id: v.id("watches"),
@@ -37,6 +54,7 @@ export const watchView = v.object({
   changeCount: v.number(),
   latestSource: v.optional(sourceValidator),
   latestSnapshotId: v.optional(v.id("snapshots")),
+  archiveCompare: v.optional(archiveCompareView),
 });
 export type WatchView = Infer<typeof watchView>;
 
@@ -61,6 +79,7 @@ function toView(watch: Doc<"watches">): WatchView {
     changeCount: watch.changeCount,
     latestSource: watch.latestSource,
     latestSnapshotId: watch.latestSnapshotId,
+    archiveCompare: toArchiveCompareView(watch.archiveCompare),
   };
 }
 
@@ -305,14 +324,3 @@ export const remove = mutation({
     return null;
   },
 });
-
-function waitText(ms: number): string {
-  const minutes = Math.ceil(ms / MINUTE_MS);
-  if (minutes <= 1) {
-    return "a minute";
-  }
-  if (minutes < 120) {
-    return `${minutes} minutes`;
-  }
-  return `${Math.ceil(minutes / 60)} hours`;
-}

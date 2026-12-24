@@ -2,21 +2,16 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
-import { compactDiff, diffLines, normalizeLines } from "../shared/diff";
 import {
   INACTIVE_AFTER_MS,
   MAX_CHANGES_PER_WATCH,
   MAX_CONSECUTIVE_FAILURES,
-  MAX_DIFF_LINE_CHARS,
-  MAX_DIFF_LINES_STORED,
-  MAX_SNAPSHOT_CHARS,
   MAX_SNAPSHOTS_PER_WATCH,
   RETRY_DELAYS_MS,
   RUN_STALE_AFTER_MS,
 } from "../shared/limits";
-import { findNumberChanges } from "../shared/numbers";
 import { sha256Hex } from "../shared/ownerKey";
-import { safeSlice } from "../shared/text";
+import { buildChange, prepareText } from "./lib/compare";
 import { findOwnerRecord } from "./lib/owner";
 import { isRunActive, startRun, takeCheckBudget } from "./lib/runs";
 import { ScrapeError, scrapePage } from "./lib/scrape";
@@ -157,14 +152,12 @@ export const runCheck = internalAction({
       throw error;
     }
 
-    const cappedText = safeSlice(page.markdown, MAX_SNAPSHOT_CHARS);
-    const lines = normalizeLines(cappedText);
-    const text = lines.join("\n");
-    const contentHash = await sha256Hex(text);
+    const prepared = prepareText(page.markdown);
+    const contentHash = await sha256Hex(prepared.text);
     const snapshot = {
       contentHash,
-      text,
-      truncated: cappedText.length < page.markdown.length,
+      text: prepared.text,
+      truncated: prepared.truncated,
       title: page.title,
       source: page.source,
     };
@@ -180,23 +173,7 @@ export const runCheck = internalAction({
       return null;
     }
 
-    let change = null;
-    if (run.previous !== null) {
-      const diff = diffLines(normalizeLines(run.previous.text), lines);
-      const compact = compactDiff(diff.ops, {
-        context: 2,
-        maxLines: MAX_DIFF_LINES_STORED,
-        maxLineChars: MAX_DIFF_LINE_CHARS,
-      });
-      change = {
-        added: compact.added,
-        removed: compact.removed,
-        lines: compact.lines,
-        numberChanges: findNumberChanges(diff.ops),
-        approximate: diff.approximate,
-        truncated: compact.truncated,
-      };
-    }
+    const change = run.previous === null ? null : buildChange(run.previous.text, prepared.lines);
     await ctx.runMutation(internal.checker.recordResult, {
       watchId,
       runId,
@@ -346,7 +323,7 @@ export const recordResult = internalMutation({
   },
 });
 
-async function deleteOldest(
+export async function deleteOldest(
   ctx: MutationCtx,
   table: "snapshots" | "changes",
   watchId: Id<"watches">,

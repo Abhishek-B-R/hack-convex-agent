@@ -8,10 +8,13 @@
  * @module
  */
 
+import type * as archive from "../archive.js";
 import type * as changes from "../changes.js";
 import type * as checker from "../checker.js";
 import type * as cleanup from "../cleanup.js";
 import type * as crons from "../crons.js";
+import type * as lib_archive from "../lib/archive.js";
+import type * as lib_compare from "../lib/compare.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_owner from "../lib/owner.js";
 import type * as lib_runs from "../lib/runs.js";
@@ -28,10 +31,13 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  archive: typeof archive;
   changes: typeof changes;
   checker: typeof checker;
   cleanup: typeof cleanup;
   crons: typeof crons;
+  "lib/archive": typeof lib_archive;
+  "lib/compare": typeof lib_compare;
   "lib/errors": typeof lib_errors;
   "lib/owner": typeof lib_owner;
   "lib/runs": typeof lib_runs;

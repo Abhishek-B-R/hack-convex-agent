@@ -19,3 +19,17 @@ export type UserErrorData = { code: UserErrorCode; message: string };
 export function userError(code: UserErrorCode, message: string): ConvexError<UserErrorData> {
   return new ConvexError({ code, message });
 }
+
+const MINUTE_MS = 60_000;
+
+/** "a minute", "12 minutes" or "3 hours", for rate limit messages. */
+export function waitText(ms: number): string {
+  const minutes = Math.ceil(ms / MINUTE_MS);
+  if (minutes <= 1) {
+    return "a minute";
+  }
+  if (minutes < 120) {
+    return `${minutes} minutes`;
+  }
+  return `${Math.ceil(minutes / 60)} hours`;
+}
