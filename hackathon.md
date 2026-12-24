@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-24T11:45:05Z
-- **Last updated:** 2026-12-24T14:20:00Z
+- **Last updated:** 2026-12-24T18:30:00Z
 
 ## Partner evidence
 
@@ -43,3 +43,6 @@ Added a private Atom feed of every detected change, served by a Convex HTTP acti
 
 ### 2026-12-24 - 8d2c6e6, fcbadaa
 Each changed figure now says which way it moved and by how much (`$20 → $25, up 25%`, `20% → 15%, down 5 points`), and currency codes such as `USD 20` are read as figures. Fixed text typed into the add form being wiped when an earlier add, queued during a lost connection, finished (`shared/numbers.ts`, `src/components/AddWatchForm.tsx`).
+
+### 2026-12-24 - 17a02e4 to 69e9bb8
+Submit-day pass. A first visit can now watch Firecrawl's or Convex's real pricing page in one click. The feed reads detected changes through a new `changes` index, so archive comparisons can no longer crowd them out; a lost comparison now says so. The deploy script quotes its build command so it also runs from Windows. Restyled the app as a printed page (paper and ink, serif headings, hairline rules) and retook the README screenshot. Convex features: a second index on changes (`src/components/AddWatchForm.tsx`, `convex/schema.ts`, `convex/feed.ts`, `src/components/ArchiveCompare.tsx`, `package.json`, `src/styles.css`).

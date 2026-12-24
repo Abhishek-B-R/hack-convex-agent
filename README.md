@@ -15,6 +15,7 @@ Built for [Build Break](https://buildbreak.sh) with **Convex** and **Firecrawl**
 - **Watches pages on a schedule** (hourly to weekly) and stores a clean text copy each time something changes.
 - **Shows exactly what changed**: the changed lines with context, and figures that moved on an otherwise unchanged line, with the direction and size (`$20 → $25, up 25%`; `20% → 15%, down 5 points`).
 - **Shows history straight away**: "Compare with an older copy" asks the Internet Archive for its copy of the page from about a month, 3 months or a year ago, reads it with Firecrawl and diffs it against the latest copy. You see what changed recently without waiting for the page to change again.
+- **One click to try it**: with nothing watched yet, two real pricing pages (Firecrawl's and Convex's) can be added with a single press, so a first visit shows the app working on the live web.
 - **Tells you without opening the app**: every detected change is listed in a private Atom feed for your key. Add it to a feed reader, or to Slack with `/feed subscribe`.
 
 ## How it works
@@ -68,7 +69,7 @@ npm run build       # Production build into dist/
 
 `npm test` covers the diff, the figure detection, address validation, fixtures and the Convex functions: ownership checks between two keys, the full check pipeline, retries with mocked Firecrawl responses (503, network error, 429, 401, page 404), pausing after repeated failures or 30 days without a visit, the scheduler, stale-run recovery, snapshot pruning, cascading deletes, text containing emoji at every cut point, the Internet Archive comparison (mocked answers, with the capture and timeout bodies recorded from the live archive API: a capture, no capture, the archive's own timeout answer, HTTP 503, a 404 capture, an identical copy, a stale or superseded run, another key) and the feed (Atom output from hostile page text, key isolation, the same 404 for unknown and malformed tokens). It runs in about 2 seconds.
 
-`npm run test:e2e` starts the local stack in demo mode and drives the app in Chromium: adding a page, seeing a change with figures and how far they moved, comparing with an archived copy, reading the change feed, failed checks, pause and resume, rename, frequency, delete, key isolation and key switching, keyboard-only use and focus placement, a lost and restored connection (including typing while an add waits for it), blocked storage and clipboard, a 375px layout check and axe WCAG 2.1 A and AA scans. On a machine without Playwright's browser, run `npx playwright install chromium` first.
+`npm run test:e2e` starts the local stack in demo mode and drives the app in Chromium: adding a page (typed or with a one-click example), seeing a change with figures and how far they moved, comparing with an archived copy, reading the change feed (and checking that comparisons stay out of it), failed checks, pause and resume, rename, frequency, delete, key isolation and key switching, keyboard-only use and focus placement, a lost and restored connection (including typing while an add waits for it), blocked storage and clipboard, a 375px layout check and axe WCAG 2.1 A and AA scans. On a machine without Playwright's browser, run `npx playwright install chromium` first.
 
 ## Deploy
 
@@ -109,7 +110,7 @@ Optional settings:
 - The last 20 copies and 200 change records are kept per page. Page text is capped at 200,000 characters and each change record at 400 diff lines.
 - A comparison with an archived copy costs one Firecrawl request, so it counts as a manual check and against the daily budget. The archive lookup itself costs nothing and is retried twice (after 2 and 6 seconds) when the archive answers 503 or times out, which it often does for pages it has not looked up recently. The Firecrawl read is not retried; the message says when trying again may help.
 - The archive returns the capture closest to the chosen date. A capture newer than Fineprint's latest copy is refused rather than diffed backwards.
-- The feed lists the 30 most recent detected changes across a key's pages, up to 60 diff lines each, and tells readers to cache it for 5 minutes.
+- The feed lists the 30 most recent detected changes across a key's pages (up to 10 per page, read through an index that skips archive comparisons), up to 60 diff lines each, and tells readers to cache it for 5 minutes.
 - Page text is rendered as plain text, never as HTML. Feed entries are plain text too (`type="text"`), so page content cannot inject markup into a feed reader.
 
 ## Project layout
