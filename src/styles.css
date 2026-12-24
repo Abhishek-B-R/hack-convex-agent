@@ -68,7 +68,8 @@ a {
   position: absolute;
   left: 8px;
   top: -48px;
-  padding: 8px 12px;
+  padding: 10px 12px;
+  min-height: 44px;
   background: var(--surface);
   color: var(--accent-strong);
   border-radius: 6px;
@@ -505,8 +506,10 @@ input[aria-invalid="true"] {
 }
 
 .rename input {
-  flex: 1 1 200px;
+  flex: 1 1 160px;
   width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .section-heading {
