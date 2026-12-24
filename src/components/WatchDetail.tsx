@@ -144,6 +144,7 @@ function Actions({
   const [renaming, setRenaming] = useState(false);
   const [newLabel, setNewLabel] = useState(watch.label);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const keepButtonRef = useRef<HTMLButtonElement>(null);
   const ids = { interval: useId(), rename: useId(), dialogTitle: useId() };
   const running = watch.runStartedAt !== undefined;
 
@@ -240,7 +241,11 @@ function Actions({
           type="button"
           className="button danger"
           disabled={busy !== null}
-          onClick={() => dialogRef.current?.showModal()}
+          onClick={() => {
+            dialogRef.current?.showModal();
+            // Start on the safe choice so a stray Enter does not delete.
+            keepButtonRef.current?.focus();
+          }}
         >
           Stop watching
         </button>
@@ -278,7 +283,7 @@ function Actions({
           <button type="button" className="button danger" disabled={busy !== null} onClick={() => void onConfirmDelete()}>
             {busy === "delete" ? "Deleting…" : "Delete"}
           </button>
-          <button type="button" className="button" autoFocus onClick={() => dialogRef.current?.close()}>
+          <button type="button" className="button" ref={keepButtonRef} onClick={() => dialogRef.current?.close()}>
             Keep it
           </button>
         </div>
