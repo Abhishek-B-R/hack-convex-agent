@@ -9,16 +9,16 @@
 - **Convex deployment:** not deployed
 - **Components:** @convex-dev/rate-limiter
 - **Partner stack:** convex, firecrawl, sentry
-- **Convex features:** schema, indexes, queries, mutations, actions, scheduled functions, crons, realtime queries, paginated queries, registered component, typed environment variables
+- **Convex features:** schema, indexes, queries, mutations, actions, scheduled functions, crons, realtime queries, paginated queries, HTTP actions, registered component, typed environment variables
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-24T11:45:05Z
-- **Last updated:** 2026-12-24T12:16:32Z
+- **Last updated:** 2026-12-24T14:20:00Z
 
 ## Partner evidence
 
-- **Convex:** schema, public queries and mutations, the check pipeline as an action with scheduled retries, a 5 minute cron, paginated change history, the rate limiter component (`convex/schema.ts`, `convex/watches.ts`, `convex/changes.ts`, `convex/checker.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
-- **Firecrawl:** reads each watched page as markdown through `POST /v2/scrape`; off until `FIRECRAWL_API_KEY` is set on the deployment, and the app uses labelled synthetic fixtures until then (`convex/lib/scrape.ts`, `convex/checker.ts`)
+- **Convex:** schema, public queries and mutations, the check pipeline as an action with scheduled retries, a 5 minute cron, paginated change history, the archive comparison as a scheduled action, the change feed as an HTTP action, the rate limiter component (`convex/schema.ts`, `convex/watches.ts`, `convex/changes.ts`, `convex/checker.ts`, `convex/archive.ts`, `convex/http.ts`, `convex/feed.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
+- **Firecrawl:** reads each watched page, and each Internet Archive copy it is compared with, as markdown through `POST /v2/scrape`; off until `FIRECRAWL_API_KEY` is set on the deployment, and the app uses labelled synthetic fixtures until then (`convex/lib/scrape.ts`, `convex/checker.ts`, `convex/archive.ts`)
 - **Sentry:** browser error reporting through `@sentry/react` and the app's error boundary; off unless `VITE_SENTRY_DSN` is set at build time (`src/lib/monitoring.ts`, `src/components/ErrorBoundary.tsx`)
 
 ## Log
@@ -34,3 +34,12 @@ Added Playwright end-to-end tests with axe accessibility scans and a 375px layou
 
 ### 2026-12-24 - 802d9f7
 Hardening from bug-hunt rounds. Text is now cut without splitting emoji (Convex refuses such strings), a Firecrawl 429 with a long stated wait is not retried, scheduled checks pause for keys unused for 30 days so abandoned pages do not spend the shared budget, the saved page text loads only when opened, a banner explains a lost connection, focus stays in place after closing or deleting a page, and `deploy:worker` refuses a build with no Convex address (`shared/text.ts`, `convex/lib/scrape.ts`, `convex/owners.ts`, `convex/watches.ts`, `src/components/ConnectionBanner.tsx`, `scripts/check-dist.mjs`).
+
+### 2026-12-24 - 64b8dbc, e0fc1ea
+Added "Compare with an older copy". A new watch used to show nothing until the page changed, which can take days. Now a Convex action asks the Wayback Machine's availability API for the capture closest to a month, 3 months or a year ago, Firecrawl reads that capture in its original form, and the diff is stored as a change record marked "Internet Archive". Demo mode uses a labelled synthetic older copy and never calls the archive. Convex features: scheduled action with run ids so a superseded result is discarded, shared diff helper (`convex/archive.ts`, `convex/lib/archive.ts`, `convex/lib/compare.ts`, `shared/archive.ts`, `src/components/ArchiveCompare.tsx`).
+
+### 2026-12-24 - 2345b40
+Added a private Atom feed of every detected change, served by a Convex HTTP action at `/feed` on the `.convex.site` address, so changes reach a feed reader or Slack without opening the app. The token is derived from the key's hash and only reads. Convex features: HTTP actions, a new index on owners (`convex/http.ts`, `convex/feed.ts`, `shared/feed.ts`, `src/components/FeedPanel.tsx`).
+
+### 2026-12-24 - 8d2c6e6, fcbadaa
+Each changed figure now says which way it moved and by how much (`$20 → $25, up 25%`, `20% → 15%, down 5 points`), and currency codes such as `USD 20` are read as figures. Fixed text typed into the add form being wiped when an earlier add, queued during a lost connection, finished (`shared/numbers.ts`, `src/components/AddWatchForm.tsx`).
