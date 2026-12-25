@@ -17,7 +17,7 @@ test.describe("watching a page", () => {
     await expect(panel.getByRole("link", { name: "https://www.firecrawl.dev/pricing" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Firecrawl pricing/ })).toContainText("First snapshot taken");
     // The examples are only offered while nothing is watched.
-    await expect(page.getByText("Or try a real page in one click:")).toHaveCount(0);
+    await expect(page.getByText("Or try one in a click:")).toHaveCount(0);
     await expect(page.getByLabel("Page address")).toHaveValue("");
   });
 

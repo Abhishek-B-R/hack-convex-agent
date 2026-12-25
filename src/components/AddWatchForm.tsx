@@ -130,7 +130,7 @@ export function AddWatchForm({ ownerKey, atLimit, maxWatches, showExamples, onCr
           </button>
           {showExamples ? (
             <div className="examples">
-              <p className="muted small">Or try a real page in one click:</p>
+              <p className="muted small">Or try one in a click:</p>
               <div className="actions">
                 {EXAMPLES.map((example) => (
                   <button

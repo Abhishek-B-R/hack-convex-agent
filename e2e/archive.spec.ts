@@ -19,7 +19,7 @@ test.describe("comparing with an archived copy", () => {
     await expect(change.locator(".figure").first()).toContainText("$20");
     await expect(panel.getByRole("status").filter({ hasText: "Compared with the copy archived on" })).toBeVisible();
     // A comparison is history, not a newly detected change.
-    await expect(page.getByRole("button", { name: /Archive demo/ })).toContainText("0 changes");
+    await expect(page.getByRole("button", { name: /Archive demo/ })).toContainText("0 changes detected");
   });
 
   test("is unavailable until the first copy is saved", async ({ page }) => {

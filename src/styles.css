@@ -395,6 +395,11 @@ input[aria-invalid="true"] {
   color: var(--muted);
 }
 
+/* Wrap the count line between its parts, never inside "checked 5 minutes ago". */
+.watch-meta-part {
+  white-space: nowrap;
+}
+
 .watch-host {
   overflow-wrap: anywhere;
 }

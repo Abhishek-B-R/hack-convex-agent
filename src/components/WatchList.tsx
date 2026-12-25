@@ -46,8 +46,12 @@ export function WatchList({ watches, selectedId, now, onSelect }: Props) {
                   <span className="watch-meta">
                     <span className="watch-host">{watch.host}</span>
                     <span>
-                      {watch.changeCount === 1 ? "1 change" : `${watch.changeCount} changes`}
-                      {watch.lastCheckedAt !== undefined ? ` · checked ${timeAgo(watch.lastCheckedAt, now)}` : ""}
+                      <span className="watch-meta-part">
+                        {watch.changeCount === 1 ? "1 change detected" : `${watch.changeCount} changes detected`}
+                      </span>
+                      {watch.lastCheckedAt !== undefined ? (
+                        <span className="watch-meta-part"> · checked {timeAgo(watch.lastCheckedAt, now)}</span>
+                      ) : null}
                     </span>
                   </span>
                 </button>
