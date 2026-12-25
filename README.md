@@ -75,6 +75,15 @@ npm run build       # Production build into dist/
 
 The backend runs on Convex; the frontend is a static site on Cloudflare Workers.
 
+First link the checkout to a Convex project (once; it opens a browser to log in, then asks for a project name and a cloud dev deployment):
+
+```bash
+npx convex login
+npx convex dev --once --configure new
+```
+
+Then deploy:
+
 ```bash
 npm run deploy:convex   # convex deploy: pushes functions, then builds dist/ with the production VITE_CONVEX_URL
 npm run deploy:worker   # wrangler deploy: uploads dist/ as a Workers static site (wrangler.jsonc)
