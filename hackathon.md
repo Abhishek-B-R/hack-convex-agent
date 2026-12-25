@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-24T11:45:05Z
-- **Last updated:** 2026-12-24T18:30:00Z
+- **Last updated:** 2026-12-25T06:00:00Z
 
 ## Partner evidence
 
@@ -46,3 +46,6 @@ Each changed figure now says which way it moved and by how much (`$20 → $25, u
 
 ### 2026-12-24 - 17a02e4 to 69e9bb8
 Submit-day pass. A first visit can now watch Firecrawl's or Convex's real pricing page in one click. The feed reads detected changes through a new `changes` index, so archive comparisons can no longer crowd them out; a lost comparison now says so. The deploy script quotes its build command so it also runs from Windows. Restyled the app as a printed page (paper and ink, serif headings, hairline rules) and retook the README screenshot. Convex features: a second index on changes (`src/components/AddWatchForm.tsx`, `convex/schema.ts`, `convex/feed.ts`, `src/components/ArchiveCompare.tsx`, `package.json`, `src/styles.css`).
+
+### 2026-12-25 - a3d9cbe, 787859c
+The page list now says "changes detected", so an Internet Archive comparison shown beside "0 changes detected" no longer reads as a contradiction, and the count wraps only between its parts on a 320px screen. The example buttons no longer promise a real page in demo mode. The Convex address is written into `index.html` by a small Vite hook, so a build without one prints no warning while `deploy:worker` still refuses it (`src/components/WatchList.tsx`, `src/components/AddWatchForm.tsx`, `src/styles.css`, `vite.config.ts`, `index.html`).
