@@ -3,10 +3,10 @@
 - **Project:** Fineprint
 - **Event:** Build Break
 - **What it does:** Watches the pricing, terms and docs pages you depend on and shows exactly which lines and figures changed.
-- **Live app:** not deployed
+- **Live app:** https://fineprint.abhishekbr.workers.dev
 - **Repo:** https://github.com/Abhishek-B-R/hack-convex-agent
 - **Frontend:** Other
-- **Convex deployment:** not deployed
+- **Convex deployment:** https://youthful-snail-257.convex.cloud
 - **Components:** @convex-dev/rate-limiter
 - **Partner stack:** convex, firecrawl, sentry
 - **Convex features:** schema, indexes, queries, mutations, actions, scheduled functions, crons, realtime queries, paginated queries, HTTP actions, registered component, typed environment variables
