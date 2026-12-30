@@ -119,3 +119,46 @@ export function parseAvailability(body: unknown): AvailabilityResult {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+const WAYBACK_PREFIX = /https?:\/\/web\.archive\.org\/web\/\d{1,14}(?:[a-z]{2}_)?\/(?=https?:\/\/)/gi;
+// The archive host followed by a path that is not one of its own /web/<time>
+// addresses, or by nothing at all: a link that was relative on the page.
+const WAYBACK_HOST = /https?:\/\/web\.archive\.org(?=\/(?!web\/\d)|[\s)\]"'>]|$)/gi;
+
+/**
+ * Puts the page's own links back into the text of an archived copy.
+ *
+ * Firecrawl reads the copy from web.archive.org, so a link that was relative
+ * on the page (`/pricing`) comes back on the archive host
+ * (`https://web.archive.org/pricing`), and some links keep the archive's
+ * `/web/<time>/` prefix. Left alone, every such link reads as a changed line
+ * although the page never changed it.
+ */
+export function restoreArchivedLinks(markdown: string, pageUrl: string): string {
+  const origin = new URL(pageUrl).origin;
+  return markdown.replace(WAYBACK_PREFIX, "").replace(WAYBACK_HOST, origin);
+}
+
+const HEADING = /^(#{1,6})\s+(.*)$/;
+
+/**
+ * Gives a heading in the older copy the level the same heading has in the
+ * newer copy. The archived and the live page are read separately, and the
+ * same heading can come back one level apart (`### Free` and `## Free`),
+ * which is a difference in how the page was read, not in what it says.
+ * Headings whose text changed, or that the newer copy lacks, are untouched.
+ */
+export function alignHeadingLevels(olderLines: readonly string[], newerLines: readonly string[]): string[] {
+  const levels = new Map<string, string>();
+  for (const line of newerLines) {
+    const [, hashes, text] = HEADING.exec(line) ?? [];
+    if (hashes !== undefined && text !== undefined && !levels.has(text)) {
+      levels.set(text, hashes);
+    }
+  }
+  return olderLines.map((line) => {
+    const [, hashes, text] = HEADING.exec(line) ?? [];
+    const level = text === undefined ? undefined : levels.get(text);
+    return hashes === undefined || level === undefined || level === hashes ? line : `${level} ${text}`;
+  });
+}

@@ -201,6 +201,28 @@ describe("comparing with an archived copy through Firecrawl", () => {
     expect(await changesFor(t, watchId)).toHaveLength(0);
   });
 
+  it("does not count links and heading levels changed by reading through the archive", async () => {
+    vi.stubEnv("FIRECRAWL_API_KEY", "fc-test-key");
+    const live = "## Pro\n\n[Start](https://acme.com/start) for $25\n\n[Docs](https://acme.com/docs)";
+    const archived =
+      "### Pro\n\n[Start](https://web.archive.org/start) for $20\n\n[Docs](https://web.archive.org/web/20261124080000/https://acme.com/docs)";
+    vi.stubGlobal(
+      "fetch",
+      routes({ archive: () => json(capture), scrape: ({ url }) => firecrawlOk(url.startsWith("https://web.archive.org/") ? archived : live) }),
+    );
+    const t = setup();
+    const watchId = await watchWithCopy(t);
+    await t.mutation(api.archive.compare, { ownerKey: ALICE, watchId, lookbackDays: 30 });
+    await settle(t);
+
+    const [change] = await changesFor(t, watchId);
+    expect(change).toMatchObject({ added: 1, removed: 1 });
+    expect(change!.lines.filter((line) => line.kind === "add" || line.kind === "remove")).toEqual([
+      { kind: "remove", text: "[Start](https://acme.com/start) for $20" },
+      { kind: "add", text: "[Start](https://acme.com/start) for $25" },
+    ]);
+  });
+
   it("says so when the archive has no copy, or does not answer", async () => {
     vi.stubEnv("FIRECRAWL_API_KEY", "fc-test-key");
     let archiveAnswer = (): Response => json({ url: "x", archived_snapshots: {} });

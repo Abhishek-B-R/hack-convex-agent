@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  alignHeadingLevels,
   archivedCopyUrl,
   availabilityRequestUrl,
   isArchiveLookback,
   lookbackTarget,
   parseAvailability,
   parseWaybackTimestamp,
+  restoreArchivedLinks,
   toWaybackTimestamp,
 } from "./archive";
 
@@ -92,5 +94,44 @@ describe("parseAvailability", () => {
     expect(
       parseAvailability({ archived_snapshots: { closest: { status: "200", available: true, timestamp: "garbage" } } }).kind,
     ).toBe("error");
+  });
+});
+
+describe("restoreArchivedLinks", () => {
+  const page = "https://www.acme.com/pricing";
+
+  it("moves links that were relative on the page back to the page's own host", () => {
+    expect(restoreArchivedLinks("[Docs](https://web.archive.org/docs) and <https://web.archive.org>", page)).toBe(
+      "[Docs](https://www.acme.com/docs) and <https://www.acme.com>",
+    );
+  });
+
+  it("drops the archive's /web/<time>/ prefix, with or without a flag", () => {
+    expect(
+      restoreArchivedLinks(
+        "[a](https://web.archive.org/web/20261124080000/https://other.com/x) [b](http://web.archive.org/web/20261124080000id_/http://www.acme.com/y)",
+        page,
+      ),
+    ).toBe("[a](https://other.com/x) [b](http://www.acme.com/y)");
+  });
+
+  it("leaves other text alone", () => {
+    const text = "See archive.org and https://acme.com/web.archive.org for $20";
+    expect(restoreArchivedLinks(text, page)).toBe(text);
+  });
+});
+
+describe("alignHeadingLevels", () => {
+  it("gives a heading the level it has in the newer copy", () => {
+    expect(alignHeadingLevels(["### Free", "text", "# Pro", "## Gone"], ["## Free", "text", "## Pro"])).toEqual([
+      "## Free",
+      "text",
+      "## Pro",
+      "## Gone",
+    ]);
+  });
+
+  it("does not touch plain lines or headings whose text changed", () => {
+    expect(alignHeadingLevels(["Free", "### Hobby plan"], ["## Free", "## Hobby"])).toEqual(["Free", "### Hobby plan"]);
   });
 });
