@@ -656,6 +656,13 @@ input[aria-invalid="true"] {
   align-items: baseline;
 }
 
+.figure-change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+
 .figure {
   font-weight: 700;
   font-family: var(--mono);

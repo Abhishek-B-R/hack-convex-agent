@@ -34,23 +34,25 @@ export function ChangeCard({ change, now }: Props) {
         <div className="figures">
           <h5>Figures that changed</h5>
           <ul>
-            {change.numberChanges.map((figure, index) => {
-              const move = figureMove(figure.before, figure.after);
-              return (
-                <li key={index}>
-                  <span className="figure">
-                    <del>{figure.before}</del>
-                    <span aria-hidden="true"> → </span>
-                    <span className="sr-only"> changed to </span>
-                    <ins>{figure.after}</ins>
-                  </span>
-                  {move !== null ? (
-                    <span className="figure-move">{move}</span>
-                  ) : null}
-                  <span className="figure-line">{readableLine(figure.line)}</span>
-                </li>
-              );
-            })}
+            {groupByLine(change.numberChanges).map((group, index) => (
+              <li key={index}>
+                {group.figures.map((figure, figureIndex) => {
+                  const move = figureMove(figure.before, figure.after);
+                  return (
+                    <span key={figureIndex} className="figure-change">
+                      <span className="figure">
+                        <del>{figure.before}</del>
+                        <span aria-hidden="true"> → </span>
+                        <span className="sr-only"> changed to </span>
+                        <ins>{figure.after}</ins>
+                      </span>
+                      {move !== null ? <span className="figure-move">{move}</span> : null}
+                    </span>
+                  );
+                })}
+                <span className="figure-line">{readableLine(group.line)}</span>
+              </li>
+            ))}
           </ul>
         </div>
       ) : null}
@@ -78,4 +80,20 @@ export function ChangeCard({ change, now }: Props) {
       {change.truncated ? <p className="note">Some lines were shortened or left out to keep this record small.</p> : null}
     </article>
   );
+}
+
+type FigureChange = ChangeView["numberChanges"][number];
+
+/** Figures that moved on the same line, listed once with the line under them. */
+function groupByLine(figures: readonly FigureChange[]): { line: string; figures: FigureChange[] }[] {
+  const groups: { line: string; figures: FigureChange[] }[] = [];
+  for (const figure of figures) {
+    const last = groups[groups.length - 1];
+    if (last !== undefined && last.line === figure.line) {
+      last.figures.push(figure);
+    } else {
+      groups.push({ line: figure.line, figures: [figure] });
+    }
+  }
+  return groups;
 }
