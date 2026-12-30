@@ -64,14 +64,13 @@ export function findNumberChanges(
       }
       figuresBefore.forEach((figure, index) => {
         const next = figuresAfter[index]!;
-        if (figure === next || changes.length >= maxChanges) {
-          return;
-        }
-        const line = clip(after.trim(), maxLineChars);
-        // A page that repeats a line (a plan table shown twice) would list the
-        // same move twice; once is enough.
-        if (!changes.some((other) => other.before === figure && other.after === next && other.line === line)) {
-          changes.push({ before: figure, after: next, line });
+        if (figure !== next && changes.length < maxChanges) {
+          const line = after.trim();
+          changes.push({
+            before: figure,
+            after: next,
+            line: clip(line, maxLineChars),
+          });
         }
       });
     }

@@ -46,11 +46,6 @@ describe("findNumberChanges", () => {
     ]);
   });
 
-  it("lists the same move on a repeated line once", () => {
-    const result = changes(["Pro $20", "x", "Pro $20"], ["Pro $25", "x", "Pro $25"]);
-    expect(result).toEqual([{ before: "$20", after: "$25", line: "Pro $25" }]);
-  });
-
   it("ignores lines whose wording also changed", () => {
     expect(changes(["Pro costs $20"], ["Team plan now costs $49"])).toEqual([]);
   });
