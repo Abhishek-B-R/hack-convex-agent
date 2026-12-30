@@ -18,8 +18,8 @@
 ## Partner evidence
 
 - **Convex:** schema, public queries and mutations, the check pipeline as an action with scheduled retries, a 5 minute cron, paginated change history, the archive comparison as a scheduled action, the change feed as an HTTP action, the rate limiter component (`convex/schema.ts`, `convex/watches.ts`, `convex/changes.ts`, `convex/checker.ts`, `convex/archive.ts`, `convex/http.ts`, `convex/feed.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
-- **Firecrawl:** reads each watched page, and each Internet Archive copy it is compared with, as markdown through `POST /v2/scrape`; off until `FIRECRAWL_API_KEY` is set on the deployment, and the app uses labelled synthetic fixtures until then (`convex/lib/scrape.ts`, `convex/checker.ts`, `convex/archive.ts`)
-- **Sentry:** browser error reporting through `@sentry/react` and the app's error boundary; off unless `VITE_SENTRY_DSN` is set at build time (`src/lib/monitoring.ts`, `src/components/ErrorBoundary.tsx`)
+- **Firecrawl:** reads each watched page, and each Internet Archive copy it is compared with, as markdown through `POST /v2/scrape`; on in the live deployment (the public `system:status` query on https://youthful-snail-257.convex.cloud returns `mode: "firecrawl"`); a checkout with no `FIRECRAWL_API_KEY` uses labelled synthetic fixtures instead (`convex/lib/scrape.ts`, `convex/checker.ts`, `convex/archive.ts`)
+- **Sentry:** browser error reporting through `@sentry/react` and the app's error boundary; off unless `VITE_SENTRY_DSN` is set at build time, and not yet set on the live build (`src/lib/monitoring.ts`, `src/components/ErrorBoundary.tsx`)
 
 ## Log
 
