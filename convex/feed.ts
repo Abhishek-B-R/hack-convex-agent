@@ -50,49 +50,24 @@ export const entriesForToken = internalQuery({
       .query("watches")
       .withIndex("by_owner", (q) => q.eq("ownerHash", owner.ownerHash))
       .take(MAX_WATCHES_PER_OWNER);
-    // Pages with the most recent detected change first, so the loop can stop
-    // as soon as no remaining page can beat the oldest entry kept. A change
-    // record can be large, so this keeps the documents read close to
-    // FEED_MAX_ENTRIES instead of PER_WATCH for every page.
-    watches.sort((a, b) => (b.lastChangeAt ?? 0) - (a.lastChangeAt ?? 0));
 
     const entries: FeedEntry[] = [];
-    const cutoff = () => entries[FEED_MAX_ENTRIES - 1]?.detectedAt ?? -Infinity;
     for (const watch of watches) {
-      if (watch.lastChangeAt === undefined || watch.lastChangeAt <= cutoff()) {
-        break;
-      }
       // Detected changes only: archive comparisons are history, not news, and
       // must not crowd detected changes out of the per-page window.
-      const changes = ctx.db
+      const changes = await ctx.db
         .query("changes")
         .withIndex("by_watch_and_archived", (q) => q.eq("watchId", watch._id).eq("archivedAt", undefined))
-        .order("desc");
-      let taken = 0;
-      for await (const change of changes) {
-        if (change.detectedAt <= cutoff()) {
-          break;
-        }
-        insertByTime(entries, toEntry(watch, change));
-        entries.length = Math.min(entries.length, FEED_MAX_ENTRIES);
-        taken += 1;
-        if (taken >= PER_WATCH) {
-          break;
-        }
+        .order("desc")
+        .take(PER_WATCH);
+      for (const change of changes) {
+        entries.push(toEntry(watch, change));
       }
     }
+    entries.sort((a, b) => b.detectedAt - a.detectedAt);
     return entries.slice(0, FEED_MAX_ENTRIES);
   },
 });
-
-/** Inserts `entry` keeping `entries` sorted newest first. */
-function insertByTime(entries: FeedEntry[], entry: FeedEntry): void {
-  let index = entries.findIndex((other) => other.detectedAt < entry.detectedAt);
-  if (index === -1) {
-    index = entries.length;
-  }
-  entries.splice(index, 0, entry);
-}
 
 function toEntry(watch: Doc<"watches">, change: Doc<"changes">): FeedEntry {
   return {

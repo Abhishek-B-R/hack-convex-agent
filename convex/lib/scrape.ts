@@ -99,7 +99,7 @@ async function scrapeWithFirecrawl(url: string, config: ScrapeConfig): Promise<S
   }
 
   if (!response.ok) {
-    throw errorForStatus(response.status, body, response.headers.get("Retry-After"));
+    throw errorForStatus(response.status, body);
   }
   return parseScrapeResponse(body);
 }
@@ -120,13 +120,8 @@ export function firecrawlBaseUrl(apiUrl: string | undefined): string {
   return parsed.toString().replace(/\/+$/, "");
 }
 
-export function errorForStatus(status: number, body: unknown, retryAfterHeader: string | null = null): ScrapeError {
+export function errorForStatus(status: number, body: unknown): ScrapeError {
   const detail = errorDetail(body);
-  // A 403 with a stated reason is a refusal of this request (for example an
-  // account setting), not a bad key; pass the reason on instead of guessing.
-  if (status === 403 && detail !== null) {
-    return new ScrapeError(`Firecrawl refused the request: ${detail}`, false);
-  }
   if (status === 401 || status === 403) {
     return new ScrapeError("Firecrawl rejected the API key. Check FIRECRAWL_API_KEY on the deployment.", false);
   }
@@ -136,7 +131,7 @@ export function errorForStatus(status: number, body: unknown, retryAfterHeader: 
   if (status === 429) {
     // Firecrawl may say how long to wait. Retrying within minutes is pointless
     // when the wait is longer than our retry schedule.
-    const waitSeconds = retryAfterSeconds(body, retryAfterHeader);
+    const waitSeconds = retryAfterSeconds(body);
     if (waitSeconds !== null && waitSeconds > MAX_RETRY_WAIT_SECONDS) {
       return new ScrapeError(
         `Firecrawl is rate limiting requests for about ${Math.ceil(waitSeconds / 60)} more minutes.`,
@@ -176,13 +171,9 @@ export function parseScrapeResponse(body: unknown): ScrapedPage {
 /** Longest wait a retry can still cover (the last retry runs about 2.5 minutes after the first try). */
 const MAX_RETRY_WAIT_SECONDS = 120;
 
-/** The wait Firecrawl asked for: its body field, else a standard Retry-After header in seconds. */
-function retryAfterSeconds(body: unknown, header: string | null): number | null {
+function retryAfterSeconds(body: unknown): number | null {
   if (isRecord(body) && typeof body.retry_after_seconds === "number" && Number.isFinite(body.retry_after_seconds)) {
     return body.retry_after_seconds;
-  }
-  if (header !== null && /^\d+$/.test(header.trim())) {
-    return Number.parseInt(header.trim(), 10);
   }
   return null;
 }

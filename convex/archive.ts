@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { env, internalAction, internalMutation, internalQuery, mutation } from "./_generated/server";
-import { alignHeadingLevels, archivedCopyUrl, isArchiveLookback, lookbackTarget, restoreArchivedLinks } from "../shared/archive";
+import { archivedCopyUrl, isArchiveLookback, lookbackTarget } from "../shared/archive";
 import { fixtureArchivePage, FixtureFetchError } from "../shared/fixtures";
 import { MAX_CHANGES_PER_WATCH, RUN_STALE_AFTER_MS } from "../shared/limits";
 import { deleteOldest } from "./checker";
@@ -108,11 +108,8 @@ export const runCompare = internalAction({
       throw error;
     }
 
-    // Undo what reading the copy through web.archive.org changed, so only
-    // edits to the page itself show up as changes.
+    const older = prepareText(archived.markdown);
     const newerLines = prepareText(run.snapshot.text).lines;
-    const olderLines = alignHeadingLevels(prepareText(restoreArchivedLinks(archived.markdown, run.url)).lines, newerLines);
-    const older = { text: olderLines.join("\n") };
     const identical = older.text === newerLines.join("\n");
     await ctx.runMutation(internal.archive.recordCompare, {
       watchId,

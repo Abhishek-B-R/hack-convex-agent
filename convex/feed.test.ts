@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import { api } from "./_generated/api";
 import { feedTokenFor } from "../shared/feed";
 import { hashOwnerKey } from "../shared/ownerKey";
 import { setup } from "./test.setup";
@@ -82,50 +81,6 @@ describe("GET /feed", () => {
 
     const xml = await (await t.fetch(`/feed?token=${await tokenFor(ALICE)}`, { method: "GET" })).text();
     expect(xml.match(/<entry>/g)).toHaveLength(1);
-  });
-
-  it("keeps the 30 newest detected changes across pages, at most 10 per page", async () => {
-    const t = setup();
-    const watchIds: Id<"watches">[] = [];
-    for (let i = 0; i < 5; i++) {
-      watchIds.push(await t.mutation(api.watches.create, { ownerKey: ALICE, url: `https://acme${i}.com/pricing`, intervalMinutes: 60 }));
-    }
-    await settle(t);
-    // Page i has 12 changes at times i, i + 5, i + 10, ...: interleaved across pages.
-    await t.run(async (ctx) => {
-      for (const [i, watchId] of watchIds.entries()) {
-        const watch = await ctx.db.get(watchId);
-        if (watch?.latestSnapshotId === undefined) {
-          throw new Error("expected a saved copy");
-        }
-        let last = 0;
-        for (let n = 0; n < 12; n++) {
-          last = 1_000 + i + n * 5;
-          await ctx.db.insert("changes", {
-            watchId,
-            detectedAt: last,
-            toSnapshotId: watch.latestSnapshotId,
-            added: 1,
-            removed: 0,
-            lines: [],
-            numberChanges: [],
-            approximate: false,
-            truncated: false,
-            source: "fixture",
-          });
-        }
-        await ctx.db.patch(watchId, { lastChangeAt: last });
-      }
-    });
-
-    const entries = await t.query(internal.feed.entriesForToken, { token: await tokenFor(ALICE) });
-    const times = entries!.map((entry) => entry.detectedAt);
-    // All 60 changes are newer than any page's 11th, so the per-page cap of 10 decides.
-    const expected = Array.from({ length: 60 }, (_, k) => 1_000 + k)
-      .filter((time) => Math.floor((time - 1_000) / 5) >= 2)
-      .sort((a, b) => b - a)
-      .slice(0, 30);
-    expect(times).toEqual(expected);
   });
 
   it("gives one key's token nothing of another key's pages", async () => {

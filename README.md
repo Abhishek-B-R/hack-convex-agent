@@ -2,8 +2,6 @@
 
 Know when the pricing, terms and docs you rely on change.
 
-**Live app:** https://fineprint.abhishekbr.workers.dev (reads real pages through Firecrawl)
-
 Fineprint watches the web pages your work depends on: a supplier's pricing page, an API's terms of service, a changelog. It saves a clean text copy of each page, reads it again on your schedule and shows exactly what changed, line by line. Figures that moved on an otherwise unchanged line, such as `$20 → $25` or `30 days → 14 days`, are pulled out on their own, because those are the edits people miss.
 
 Built for [Build Break](https://buildbreak.sh) with **Convex** and **Firecrawl**, with optional **Sentry** error reporting.
@@ -27,7 +25,7 @@ Built for [Build Break](https://buildbreak.sh) with **Convex** and **Firecrawl**
 3. The action normalises the text, hashes it and compares it with the previous copy using a Myers line diff.
 4. If the text changed, a change record is stored with the changed lines, a little context and any figures that changed.
 5. A Convex cron runs every 5 minutes and starts the checks that are due. The React app subscribes to the data with `useQuery`, so new results appear without a reload.
-6. "Compare with an older copy" runs a separate Convex action: it calls the Wayback Machine's availability API (`archive.org/wayback/available`) for the capture closest to the chosen date, has Firecrawl read that capture in its original form (`web.archive.org/web/<time>id_/<address>`), puts links that reading through `web.archive.org` moved onto the archive host back on the page's own host, gives each heading the level it has in today's copy, and stores the diff as a change record marked "Internet Archive". It is not counted as a newly detected change.
+6. "Compare with an older copy" runs a separate Convex action: it calls the Wayback Machine's availability API (`archive.org/wayback/available`) for the capture closest to the chosen date, has Firecrawl read that capture in its original form (`web.archive.org/web/<time>id_/<address>`), and stores the diff as a change record marked "Internet Archive". It is not counted as a newly detected change.
 7. The change feed is a Convex HTTP action (`GET /feed?token=…` on the deployment's `.convex.site` address). The token is derived from the key's hash, can only read the feed, and an unknown token gets the same 404 as a malformed one.
 
 There are no accounts. The browser creates a random 256-bit key on first visit and keeps it in local storage; the backend stores only its SHA-256 hash and every query and mutation that touches a page checks that the caller's key owns it. The key can be copied to another browser from the footer.
@@ -38,7 +36,7 @@ There are no accounts. The browser creates a random 256-bit key on first visit a
 | --- | --- | --- |
 | Convex | Database, queries, mutations, actions, scheduled functions, cron, pagination, HTTP actions (the change feed), rate limiter component, typed environment variables | `convex/` |
 | Firecrawl | Reads each watched page, and each Internet Archive copy, as clean markdown through the `/v2/scrape` API, always fresh (`maxAge: 0`) | `convex/lib/scrape.ts`, `convex/checker.ts`, `convex/archive.ts` |
-| Sentry | Optional browser error reporting, loaded only when `VITE_SENTRY_DSN` is set (not set on the live build yet) | `src/lib/monitoring.ts`, `src/components/ErrorBoundary.tsx` |
+| Sentry | Optional browser error reporting, loaded only when `VITE_SENTRY_DSN` is set | `src/lib/monitoring.ts`, `src/components/ErrorBoundary.tsx` |
 
 ## Run it locally (no keys needed)
 
@@ -104,7 +102,7 @@ Optional settings:
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `FIRECRAWL_API_KEY` | Convex | Turns on live page reads. Without it the app stays in demo mode. |
-| `DAILY_CHECK_BUDGET` | Convex | Checks the whole deployment may start per day. Default 500. This caps Firecrawl spend: a failed read can be retried twice within the same check. |
+| `DAILY_CHECK_BUDGET` | Convex | Page fetches the whole deployment may start per day. Default 500. This is the ceiling on Firecrawl spend. |
 | `FIRECRAWL_API_URL` | Convex | Only for a self-hosted Firecrawl. Must be https. |
 | `VITE_SENTRY_DSN` | Build time | Turns on Sentry error reporting in the browser. |
 
