@@ -33,6 +33,18 @@ describe("errorForStatus", () => {
     expect(errorForStatus(429, { retry_after_seconds: 30 }).transient).toBe(true);
   });
 
+  it("passes on the stated reason for a 403 instead of blaming the key", () => {
+    const error = errorForStatus(403, { success: false, error: "This request needs a setting the account has not enabled." });
+    expect(error.message).toBe("Firecrawl refused the request: This request needs a setting the account has not enabled.");
+    expect(error.transient).toBe(false);
+  });
+
+  it("reads the wait from a Retry-After header when the body has none", () => {
+    expect(errorForStatus(429, { error: "rate limit" }, "3600").transient).toBe(false);
+    expect(errorForStatus(429, { error: "rate limit" }, "30").transient).toBe(true);
+    expect(errorForStatus(429, { error: "rate limit" }, "Wed, 21 Oct 2026 07:28:00 GMT").transient).toBe(true);
+  });
+
   it("includes a cleaned upstream message for other client errors", () => {
     const error = errorForStatus(422, { error: "Bad\\nurl\u0000 given" + "x".repeat(400) });
     expect(error.message.startsWith("Firecrawl could not fetch the page: Bad\\nurl given")).toBe(true);
